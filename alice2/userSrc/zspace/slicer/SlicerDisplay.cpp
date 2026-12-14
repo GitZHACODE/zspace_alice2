@@ -178,7 +178,7 @@ void buildInputGroups(SlicerState &state, Scene &scene,
     if (entry.first >= 0)
       sideValues.push_back(printed(entry.first));
   state.widthPalette = sideValues;
-  if (state.haveBracing)
+  if (state.haveBracing || state.haveTopBracing)
     state.widthPalette.push_back(zSpace::zTsField::printedWidth(
         state.settings.BracingWidth, false, state.settings.DoubleBoundary,
         state.settings.OverlapWidth));

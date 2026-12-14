@@ -599,17 +599,17 @@ private:
   // Topology slicer + its post-processing, with the loaded settings
   // (shared entries are read). BoundaryWidth covers the side-face width groups.
   void runTopologyPipeline() {
-    if (state.haveTopBracing) {
-      logFail("TopologySlicer", "Paired top and bottom bracing requires Harmonic.");
-      return;
-    }
     zSpace::SlicerSettings settings = state.settings;
     fitBoundaryWidths(settings, "TopologySlicer");
     state.topoSlicer->setSettings(settings);
     state.topoSlicer->setInputMesh(state.inputMesh, state.faceTags,
                                    state.faceWidthIds);
     state.topoSlicer->setBracingGraph(
-        state.bracingGraph); // empty graph = no bracing
+        state.bracingGraph); // empty graph = no bottom guide
+    if (state.haveTopBracing)
+      state.topoSlicer->setTopBracingGraph(state.topBracingGraph);
+    else
+      state.topoSlicer->clearTopBracingGraph();
     if (state.haveSlotAnchor)
       state.topoSlicer->setSlotAnchor(state.slotAnchor);
     else
