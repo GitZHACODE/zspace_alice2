@@ -89,6 +89,8 @@ public:
     setupUI();
   }
 
+  void cleanup() override { state.fieldPreview.clear(); }
+
   void update(float /*deltaTime*/) override {
     if (state.importAction == 0) {
       state.importAction = -1;
@@ -120,8 +122,8 @@ public:
     }
 
     // Layer inspector: up / down arrow (alice2 key codes 201 / 203).
-    if ((key == 201 || key == 203) && isLayerInspectorMode(state, scene())) {
-      const int count = inspectorLayerCount(state, scene());
+    if ((key == 201 || key == 203) && state.isLayerInspectorMode()) {
+      const int count = state.inspectorLayerCount();
       if (count > 0)
         state.inspectLayer =
             (std::max)(0, (std::min)(count - 1, state.inspectLayer +
@@ -164,12 +166,23 @@ public:
         break;
       case 4:
         drawGhostInputMesh(state, scene());
-        drawFieldPrintPaths(state, scene(), renderer);
-        drawTopologyFieldMinimap(state, scene(), renderer);
+        state.drawFieldPrintPaths(renderer);
+        state.drawTopologyFieldMinimap(renderer);
         break;
       case 5:
+        drawPrintMesh();
+        break;
+      case 6:
         drawGhostInputMesh(state, scene());
-        drawLayerInspector(state, scene(), renderer);
+        state.drawLayerInspector(renderer);
+        break;
+      case 7:
+        drawGhostInputMesh(state, scene());
+        state.drawLayerInspector(renderer, true);
+        break;
+      case 8:
+        drawGhostInputMesh(state, scene());
+        state.drawLayerInspector(renderer, false, true);
         break;
       default:
         break;
@@ -198,12 +211,23 @@ public:
         break;
       case 5:
         drawGhostInputMesh(state, scene());
-        drawFieldPrintPaths(state, scene(), renderer);
-        drawHarmonicFieldMinimap(state, scene(), renderer);
+        state.drawFieldPrintPaths(renderer);
+        state.drawHarmonicFieldMinimap(renderer);
         break;
       case 6:
+        drawPrintMesh();
+        break;
+      case 7:
         drawGhostInputMesh(state, scene());
-        drawLayerInspector(state, scene(), renderer);
+        state.drawLayerInspector(renderer);
+        break;
+      case 8:
+        drawGhostInputMesh(state, scene());
+        state.drawLayerInspector(renderer, true);
+        break;
+      case 9:
+        drawGhostInputMesh(state, scene());
+        state.drawLayerInspector(renderer, false, true);
         break;
       default:
         break;
@@ -239,6 +263,16 @@ public:
   }
 
 private:
+  void drawPrintMesh() {
+    zDisplayMeshSetting display;
+    display.showVertices = false;
+    display.showEdges = true;
+    display.showFaces = true;
+    display.faceColor = Color(0.65f, 0.65f, 0.65f, 1.0f);
+    display.edgeColor = Color(0.1f, 0.1f, 0.1f, 1.0f);
+    scene().draw(state.printMesh, display);
+  }
+
   void setupUI() {
     state.ui = std::make_unique<SimpleUI>(input());
     state.ui->setTheme(SimpleUI::UITheme::Dark);
@@ -263,7 +297,7 @@ private:
   }
 
   void exportPrintPath() {
-    auto *slicer = activeSlicer(state, scene());
+    auto *slicer = state.activeSlicer();
     if (!slicer) {
       logFail("Export USD", "Run a slicer and PrintSyn before exporting.");
       return;
@@ -336,36 +370,46 @@ private:
       logFail("PrintSyn", slicer.getStatus());
 
     const auto &layers = slicer.getPrintPaths3D();
-    state.fieldPathSegments.assign(layers.size(),
-                                   std::vector<SlicerState::PathSegment>());
-    for (size_t k = 0; k < layers.size(); ++k) {
-      for (const zSpace::PrintPath &path : layers[k]) {
-        zSpace::zFnGraph fn(const_cast<zSpace::zObjGraph &>(path.graph));
-        zSpace::zPointArray positions;
-        zSpace::zIntArray edges;
-        fn.getVertexPositions(positions);
-        fn.getEdgeData(edges);
-        // Per-vertex inner(0)/outer(1) tag; empty for a single perimeter.
-        const auto trackAt = [&](int v) {
-          return (v >= 0 && v < static_cast<int>(path.trackIds.size()))
-                     ? path.trackIds[v]
-                     : 0.0f;
-        };
-        for (size_t e = 0; e + 1 < edges.size(); e += 2) {
-          const zSpace::zPoint &pa = positions[edges[e]];
-          const zSpace::zPoint &pb = positions[edges[e + 1]];
-          SlicerState::PathSegment seg;
-          seg.a = Vec3(static_cast<float>(pa.x), static_cast<float>(pa.y),
-                       static_cast<float>(pa.z));
-          seg.b = Vec3(static_cast<float>(pb.x), static_cast<float>(pb.y),
-                       static_cast<float>(pb.z));
-          seg.outer =
-              0.5f * (trackAt(edges[e]) + trackAt(edges[e + 1])) >= 0.5f;
-          state.fieldPathSegments[k].push_back(seg);
+        state.rawContours2D.assign(layers.size(), {}); state.rawContours3D.assign(layers.size(), {});
+        state.rawContourReady.assign(layers.size(), 0);
+        state.rawInspector3D.assign(layers.size(), {}); state.rawInspector2D.assign(layers.size(), {});
+        state.processedInspector3D.assign(layers.size(), {}); state.processedInspector2D.assign(layers.size(), {});
+    std::string meshError;
+    if (!layers.empty() && !zSpace::zTsUtils::buildPrintMesh(layers, state.printMesh, &meshError))
+      logFail("Print mesh", meshError);
+        state.fieldPathSegments.assign(layers.size(), std::vector<SlicerState::PathSegment>());
+        state.processedMarkers.resize(layers.size());
+        const auto& paths2D = slicer.getPrintPaths2D();
+        for (size_t k = 0; k < layers.size(); ++k) {
+            if (k < paths2D.size()) for (const auto& path : paths2D[k])
+                state.processedInspector2D[k].push_back(alice2::slicing::inspectorPathSnapshot(path, state.printSettings.FeatureAngleTol));
+            for (const zSpace::PrintPath& path : layers[k]) {
+                state.processedInspector3D[k].push_back(alice2::slicing::inspectorPathSnapshot(path, state.printSettings.FeatureAngleTol));
+                const auto markers = alice2::slicing::printPathMarkers(path, state.printSettings.FeatureAngleTol);
+                state.processedMarkers[k].Targets.insert(state.processedMarkers[k].Targets.end(), markers.Targets.begin(), markers.Targets.end());
+                state.processedMarkers[k].Features.insert(state.processedMarkers[k].Features.end(), markers.Features.begin(), markers.Features.end());
+                zSpace::zFnGraph fn(const_cast<zSpace::zObjGraph&>(path.graph));
+                zSpace::zPointArray positions;
+                zSpace::zIntArray edges;
+                fn.getVertexPositions(positions);
+                fn.getEdgeData(edges);
+                // Per-vertex inner(0)/outer(1) tag; empty for a single perimeter.
+                const auto trackAt = [&](int v) {
+                    return (v >= 0 && v < static_cast<int>(path.trackIds.size())) ? path.trackIds[v] : 0.0f;
+                };
+                for (size_t e = 0; e + 1 < edges.size(); e += 2) {
+                    const zSpace::zPoint& pa = positions[edges[e]];
+                    const zSpace::zPoint& pb = positions[edges[e + 1]];
+                    SlicerState::PathSegment seg;
+                    seg.a = Vec3(static_cast<float>(pa.x), static_cast<float>(pa.y), static_cast<float>(pa.z));
+                    seg.b = Vec3(static_cast<float>(pb.x), static_cast<float>(pb.y), static_cast<float>(pb.z));
+                    seg.faceTag=e/2<path.edgeFaceTags.size()?path.edgeFaceTags[e/2]:0;
+                    seg.outer = 0.5f * (trackAt(edges[e]) + trackAt(edges[e + 1])) >= 0.5f;
+                    state.fieldPathSegments[k].push_back(seg);
+                }
+            }
         }
-      }
     }
-  }
 
   // Read named geometry and settings from the USD stage.
   bool isUSDInput() const {
@@ -459,6 +503,9 @@ private:
   }
   // Results cached for drawing, owned by the sketch rather than a slicer.
   void clearResults() {
+    state.fieldPreview.clear();
+    state.processedMarkers.clear();
+    zSpace::zFnMesh(state.printMesh).clear();
     state.fieldPathSegments.clear();
     zSpace::zFnGraph(state.tetWireGraph).clear();
   }

@@ -4,6 +4,8 @@
 // IO and headless tests share this header without pulling in Alice rendering.
 #ifndef ALICE2_SLICER_IO_ONLY
 #include <alice2.h>
+#include <zspace/zSlicerFieldPreview.h>
+#include <zspace/zSlicerPathMarkers.h>
 #include <memory>
 #include <vector>
 #include <zspace/interface.h>
@@ -15,44 +17,44 @@ namespace alice2::slicer {
 constexpr int kSlicerNone = -1;
 constexpr int kSlicerHarmonic = 0;
 constexpr int kSlicerTopology = 1;
-constexpr int kHarmonicModeCount = 7;
-constexpr int kTopologyModeCount = 6;
+constexpr int kHarmonicModeCount = 10;
+constexpr int kTopologyModeCount = 9;
+using InspectorPath = alice2::slicing::InspectorPathSnapshot;
+using InspectorPaths = std::vector<InspectorPath>;
 
-inline int displayModeCount(int slicer) {
-  if (slicer == kSlicerNone)
-    return 1;
-  return slicer == kSlicerTopology ? kTopologyModeCount : kHarmonicModeCount;
+inline int displayModeCount(int slicer)
+{
+    if (slicer == kSlicerNone) return 1;
+    return slicer == kSlicerTopology ? kTopologyModeCount : kHarmonicModeCount;
 }
 
-inline const char *displayModeName(int slicer, int mode) {
-  static const char *harmonic[kHarmonicModeCount] = {
-      "Input preview (transparent block, bracing, slot point)",
-      "Input mesh (colored top/bottom)",
-      "Tetrahedra volume mesh",
-      "Method 2 (u,v) check",
-      "Tracing curves (failed red, top success green)",
-      "Print paths (inner blue, outer pink) + layer-0 field",
-      "Layer inspector (up/down: layer) - 3D paths + 2D paths on the layer's "
-      "field"};
-  static const char *topology[kTopologyModeCount] = {
-      "Input preview (transparent block, bracing, slot point)",
-      "Input mesh (colored top/bottom)",
-      "V-loops + vertex value t (blue 0 -> red 1)",
-      "Section meshes",
-      "Print paths (inner blue, outer pink) + layer-0 field",
-      "Layer inspector (up/down: layer) - 3D paths + 2D paths on the layer's "
-      "field"};
-  if (slicer == kSlicerNone)
-    return "Input preview (transparent block, bracing, slot point)";
-  const int count = displayModeCount(slicer);
-  const int m = ((mode % count) + count) % count;
-  return slicer == kSlicerTopology ? topology[m] : harmonic[m];
+inline const char* displayModeName(int slicer, int mode)
+{
+    static const char* harmonic[kHarmonicModeCount] = {
+        "Input preview (transparent block, bracing, slot point)",
+        "Input mesh (colored top/bottom)", "Tetrahedra volume mesh",
+        "Method 2 (u,v) check",
+        "Tracing curves (failed red, top success green)",
+        "Print paths + path / width / FaceTag fields", "Print mesh (TCP-aligned beads)",
+        "Sampled path per layer (up/down: layer) - 3D + 2D targets",
+        "Raw SDF contour per layer (up/down: layer) - before PrintSyn",
+        "FaceTag samples + ownership field (up/down: layer)"};
+    static const char* topology[kTopologyModeCount] = {
+        "Input preview (transparent block, bracing, slot point)",
+        "Input mesh (colored top/bottom)", "V-loops + vertex value t (blue 0 -> red 1)",
+        "Section meshes", "Print paths + path / width / FaceTag fields", "Print mesh (TCP-aligned beads)",
+        "Sampled path per layer (up/down: layer) - 3D + 2D targets",
+        "Raw SDF contour per layer (up/down: layer) - before PrintSyn",
+        "FaceTag samples + ownership field (up/down: layer)"};
+    if (slicer == kSlicerNone) return "Input preview (transparent block, bracing, slot point)";
+    const int count = displayModeCount(slicer);
+    const int m = ((mode % count) + count) % count;
+    return slicer == kSlicerTopology ? topology[m] : harmonic[m];
 }
-
-// Owned by the main sketch, passed explicitly to view functions.
 struct SlicerState {
   std::string inputMeshPath;
   zSpace::zObjMesh inputMesh;
+  zSpace::zObjMesh printMesh;
   // Bracing from the USD stage, in world coordinates.
   zSpace::zObjGraph bracingGraph, topBracingGraph;
   bool haveTopBracing = false;
@@ -95,7 +97,30 @@ struct SlicerState {
   // computeProcessedPrintPaths()'s cached result, replayed every frame by
   // drawFieldPrintPaths() - [layer][segment], already resolved to
   // world-space endpoints, with the segment's track (outer = pink).
+  static Color faceTagColor(int tag);
+  const zSpace::zTsField::FaceTagSource *faceTagSource(int layer) const;
+  void drawFieldPrintPaths(Renderer& renderer);
+  static void drawProcessedPathMarkers(const alice2::slicing::PrintPathMarkers& markers);
+  void drawHarmonicFieldMinimap(Renderer& renderer);
+  void drawTopologyFieldMinimap(Renderer& renderer);
+  bool isLayerInspectorMode() const;
+  zSpace::zSlicer* activeSlicer() const;
+  int printSectionOffset() const;
+  int inspectorLayerCount() const;
+  void cacheRawContourLayer(int layer);
+  void drawLayerInspector(Renderer& renderer, bool raw = false, bool faceTags = false);
+  void drawFieldMinimap(Renderer& renderer, const zSpace::zObjMeshScalarField& field,
+                      const zSpace::zScalarArray& pathValues, const zSpace::zScalarArray& widthValues,
+                      const char* pathLabel, const InspectorPaths* paths2D = nullptr,
+                      bool showFeatures = true, int layer = 0);
+  alice2::slicing::SlicerFieldPreview fieldPreview;
+    std::vector<InspectorPaths> processedInspector3D, processedInspector2D;
+    std::vector<InspectorPaths> rawInspector3D, rawInspector2D;
+  std::vector<alice2::slicing::PrintPathMarkers> processedMarkers;
+  zSpace::PrintPathArray rawContours2D, rawContours3D;
+  std::vector<char> rawContourReady;
   struct PathSegment {
+    int faceTag = 0;
     Vec3 a;
     Vec3 b;
     bool outer = false;
@@ -118,21 +143,6 @@ void drawTopSuccessTraces(SlicerState &state, Scene &scene, Renderer &renderer);
 void drawTrace(SlicerState &state, Scene &scene, Renderer &renderer,
                zSpace::zObjGraph &graph, const zSpace::zPoint &start,
                const Color &color);
-void drawFieldPrintPaths(SlicerState &state, Scene &scene, Renderer &renderer);
-void drawHarmonicFieldMinimap(SlicerState &state, Scene &scene,
-                              Renderer &renderer);
-void drawTopologyFieldMinimap(SlicerState &state, Scene &scene,
-                              Renderer &renderer);
-bool isLayerInspectorMode(SlicerState &state, Scene &scene);
-zSpace::zSlicer *activeSlicer(SlicerState &state, Scene &scene);
-int inspectorLayerCount(SlicerState &state, Scene &scene);
-void drawLayerInspector(SlicerState &state, Scene &scene, Renderer &renderer);
-void drawFieldMinimap(SlicerState &state, Scene &scene, Renderer &renderer,
-                      const zSpace::zObjMeshScalarField &field,
-                      const zSpace::zScalarArray &pathValues,
-                      const zSpace::zScalarArray &widthValues,
-                      const char *pathLabel,
-                      const std::vector<zSpace::PrintPath> *paths2D = nullptr);
 void drawTetWireframe(SlicerState &state, Scene &scene);
 void drawHarmonicIsoUV(SlicerState &state, Scene &scene);
 void rebuildTetWireGraph(SlicerState &state, Scene &scene);
