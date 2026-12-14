@@ -37,6 +37,13 @@ FieldPreviewTexture upload(const TexturePixels& pixels, bool categorical)
 
 zSpace::zColor slicerFaceTagColor(int tag)
 {
+    if (tag < -1000000) return {.98f,.49f,.09f,1};
+    if (tag < 0) tag = -tag;
+    if (tag > 6) {
+        const auto seed = static_cast<unsigned>(tag) * 2654435761u;
+        return {.2f+.7f*(seed & 255)/255.f,.2f+.7f*((seed>>8)&255)/255.f,
+                .2f+.7f*((seed>>16)&255)/255.f,1};
+    }
     switch (tag) {
     case 3: return {.13f,.77f,.37f,1};
     case 4: return {.64f,.29f,.90f,1};

@@ -446,7 +446,7 @@ void SlicerState::drawLayerInspector(Renderer& renderer, bool raw, bool faceTags
     };
     std::ostringstream info;
     info << (raw ? "Raw contour layer " : "Sampled path layer ") << l << " / " << (count - 1)
-         << " (up/down arrow)" << (raw ? " | before sampling" : faceTags ? " | FaceTag colours" : " | targets: black | outer junctions: yellow");
+         << " (up/down arrow)" << (raw ? " | before sampling" : faceTags ? " | FaceTag colours" : " | targets: black | wall and brace junctions: yellow");
     if (l < static_cast<int>(layers3D.size())) {
         info << " | paths: " << layers3D[l].size();
         for (size_t k = 0; k < layers3D[l].size(); ++k) {
@@ -513,10 +513,10 @@ void SlicerState::drawLayerInspector(Renderer& renderer, bool raw, bool faceTags
         }
         std::ostringstream row;row<<"2D sampling: "<<this->printSettings.ResampleLength<<" mm | endpoint-inclusive totals:";
         for(auto entry:counts)row<<" tag "<<entry.first<<" = "<<entry.second<<" ("<<pieces[entry.first]<<" pieces)";
-        if(counts.empty())row<<" load an input with separated side tags 3-6";
+        if(counts.empty())row<<" load an input with separated side tags >= 3";
         renderer.drawString(row.str(),10,106);
-        int x=10;for(int tag:{3,4,5,6}){renderer.setColor(faceTagColor(tag));renderer.drawString("FaceTag "+std::to_string(tag),float(x),126);x+=130;}
-        renderer.setColor(faceTagColor(0));renderer.drawString("0 = inner / bracing / slot returns",float(x),126);
+        int x=10;for(const auto& item:counts){const int tag=item.first;renderer.setColor(faceTagColor(tag));renderer.drawString("FaceTag "+std::to_string(tag),float(x),126);x+=130;}
+        renderer.setColor(faceTagColor(0));renderer.drawString("0 = unassigned",float(x),126);
     }
 }
 
@@ -684,7 +684,7 @@ void SlicerState::drawFieldMinimap(Renderer& renderer, const zSpace::zObjMeshSca
     renderer.setColor(Color(0.05f, 0.05f, 0.05f, 1.0f));
     renderer.drawString(pathLabel, left, pathBottom + 16.0f);
     renderer.drawString("Width", left, widthBottom + 16.0f);
-    if(haveTags)renderer.drawString("FaceTag: 3 green | 4 purple | 5 cyan | 6 red | 0 other",left,tagBottom+16.f);
+    if(haveTags)renderer.drawString("FaceTag: wall colours by ID | orange: brace | grey: unassigned",left,tagBottom+16.f);
 }
 
 void drawTetWireframe(SlicerState &state, Scene &scene) {
