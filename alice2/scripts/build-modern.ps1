@@ -1,5 +1,5 @@
 param(
-  [string]$BuildDir = "$PSScriptRoot/../build_seam_side/harmonic-topology",
+  [string]$BuildDir = '',
   [string]$CoreDir = "$PSScriptRoot/../../../zspace_core",
   [string]$ToolsetsDir = '',
   [string]$TetgenIncludeDir = "$PSScriptRoot/../../../zspace_toolsets/wasm/cache/tetgen",
@@ -7,15 +7,21 @@ param(
   [string]$OpenUSDRoot = '',
   [string]$OpenUSDPackage = '',
   [ValidateRange(1,32)][int]$Jobs = 6,
+  [switch]$StereotomyBatch,
+  [string]$StereotomyFrameworkDir = "$PSScriptRoot/../../../zspace_toolsets",
   [switch]$WithoutUSD,
   [switch]$Test
 )
 $ErrorActionPreference = 'Stop'
 try {
+  if (!$BuildDir) {
+    $buildFolder = if ($StereotomyBatch) { 'build_stereotomy_native' } else { 'build_seam_side/harmonic-topology' }
+    $BuildDir = Join-Path "$PSScriptRoot/.." $buildFolder
+  }
   if (!$ToolsetsDir) {
     $ToolsetsDir = "$PSScriptRoot/../../../zspace_toolsets"
     $localSlicer = Join-Path $ToolsetsDir 'build/worktrees/slicer-sampling-tcp'
-    if (Test-Path -LiteralPath "$localSlicer/CMakeLists.txt") {
+    if (!$StereotomyBatch -and (Test-Path -LiteralPath "$localSlicer/CMakeLists.txt")) {
       $ToolsetsDir = $localSlicer
     }
   }
@@ -49,11 +55,13 @@ try {
   }
   if (!(Test-Path -LiteralPath $TetgenLibrary)) { throw "Missing native TetGen library: $TetgenLibrary" }
   if ($WithoutUSD -and $Test) { throw '-Test requires native USD; omit -WithoutUSD.' }
+  $stereotomy = if ($StereotomyBatch) { 'ON' } else { 'OFF' }
+  $StereotomyFrameworkDir = [IO.Path]::GetFullPath($StereotomyFrameworkDir)
   $usd = if ($WithoutUSD) { 'OFF' } else { 'ON' }
   $tests = if ($Test) { 'ON' } else { 'OFF' }
   & $cmake -S "$PSScriptRoot/.." -B $BuildDir -G 'Visual Studio 17 2022' -A x64 `
     -DCMAKE_SUPPRESS_REGENERATION=ON -DALICE2_WITH_ZSPACE_CORE=ON `
-    -DALICE2_USE_ZSPACE_SOURCE=ON "-DZSPACE_CORE_DIR=$CoreDir" "-DZSPACE_TOOLSETS_DIR=$ToolsetsDir" `
+    -DALICE2_USE_ZSPACE_SOURCE=ON "-DALICE2_BATCH_PATTERN_SKETCH=$stereotomy" "-DALICE2_STEREOTOMY_FRAMEWORK_DIR=$StereotomyFrameworkDir" "-DZSPACE_CORE_DIR=$CoreDir" "-DZSPACE_TOOLSETS_DIR=$ToolsetsDir" `
     -DZSPACE_TOOLSETS_WITH_TETGEN=ON -DZSPACE_TOOLSETS_SLICING_OPENMP=ON `
     "-DZSPACE_TETGEN_INCLUDE_DIR=$TetgenIncludeDir" "-DZSPACE_TETGEN_LIBRARY=$TetgenLibrary" `
     "-DALICE2_WITH_TS3DP_USD=$usd" "-DZSPACE_OPENUSD_ROOT=$OpenUSDRoot" `

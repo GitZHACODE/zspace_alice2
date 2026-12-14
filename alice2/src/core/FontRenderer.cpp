@@ -169,7 +169,7 @@ namespace alice2 {
     }
 
     void FontRenderer::drawString(const std::string& text, float x, float y,
-                                 const Color& color) {
+                                 const Color& color, float scale) {
         if (!m_initialized || !m_fontAtlas || text.empty()) return;
 
                 setupOpenGLState();
@@ -197,7 +197,7 @@ namespace alice2 {
 
             if (c == '\n') {
                 currentX = x;
-                currentY += m_fontAtlas->ascent - m_fontAtlas->descent + m_fontAtlas->lineGap;
+                currentY += (m_fontAtlas->ascent - m_fontAtlas->descent + m_fontAtlas->lineGap) * scale;
                 continue;
             }
 
@@ -208,17 +208,17 @@ namespace alice2 {
 
             const FontGlyph& glyph = it->second;
 
-            float x0 = currentX + glyph.xoff;
-            float y0 = currentY + glyph.yoff;
-            float x1 = x0 + (glyph.x1 - glyph.x0) * m_fontAtlas->width;
-            float y1 = y0 + (glyph.y1 - glyph.y0) * m_fontAtlas->height;
+            float x0 = currentX + glyph.xoff * scale;
+            float y0 = currentY + glyph.yoff * scale;
+            float x1 = x0 + (glyph.x1 - glyph.x0) * m_fontAtlas->width * scale;
+            float y1 = y0 + (glyph.y1 - glyph.y0) * m_fontAtlas->height * scale;
 
             glTexCoord2f(glyph.x0, glyph.y0); glVertex2f(x0, y0);
             glTexCoord2f(glyph.x1, glyph.y0); glVertex2f(x1, y0);
             glTexCoord2f(glyph.x1, glyph.y1); glVertex2f(x1, y1);
             glTexCoord2f(glyph.x0, glyph.y1); glVertex2f(x0, y1);
 
-            currentX += glyph.xadvance;
+            currentX += glyph.xadvance * scale;
         }
 
         glEnd();

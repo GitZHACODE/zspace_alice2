@@ -1,0 +1,2624 @@
+{
+  "baseline": {
+    "loadMs": 68.0305,
+    "runs": [
+      {
+        "repeat": 0,
+        "success": true,
+        "pipelineMs": 4538.9205,
+        "diagnosticMs": 239.2966,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 0,
+          "contacts": 0,
+          "converged": false,
+          "crossLayerBlocks": 0,
+          "degreesOfFreedom": 0,
+          "factorizations": 0,
+          "initialMaxDeviation": 0.0,
+          "initialMaximum": 0.0,
+          "initialMinimum": 0.0,
+          "initialRms": 0.0,
+          "lineSearchTrials": 0,
+          "linearizationMs": 0.0,
+          "maxBoundaryError": 0.0,
+          "maxDeviation": 0.0,
+          "maxDisplacement": 0.0,
+          "maximum": 0.0,
+          "milliseconds": 0.0,
+          "minimum": 0.0,
+          "outerIterations": 0,
+          "rms": 0.0,
+          "solveMs": 0.0,
+          "status": "",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": false,
+          "validationMs": 0.0,
+          "violations": 0
+        },
+        "optimizationAndRebuildMs": 0.0,
+        "finalPathMs": 0.0,
+        "stages": {
+          "designCoordinates": {
+            "ms": 10.6612,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 10.3686,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 2490.8794,
+            "ok": true,
+            "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links."
+          },
+          "sdfFields": {
+            "ms": 1173.9102,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 743.2009,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 109.7839,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.808290481567383,
+          "heightMinimum": 5.094367504119873,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.678899937635534,
+          "targets": 16502,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16502,
+          "maxDifferenceFromInterpolatedHeight": 9.445224229409632e-07,
+          "maximum": 18.80828953704496,
+          "minimum": 5.094367366124907,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 1,
+        "success": true,
+        "pipelineMs": 4522.402,
+        "diagnosticMs": 198.4213,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 0,
+          "contacts": 0,
+          "converged": false,
+          "crossLayerBlocks": 0,
+          "degreesOfFreedom": 0,
+          "factorizations": 0,
+          "initialMaxDeviation": 0.0,
+          "initialMaximum": 0.0,
+          "initialMinimum": 0.0,
+          "initialRms": 0.0,
+          "lineSearchTrials": 0,
+          "linearizationMs": 0.0,
+          "maxBoundaryError": 0.0,
+          "maxDeviation": 0.0,
+          "maxDisplacement": 0.0,
+          "maximum": 0.0,
+          "milliseconds": 0.0,
+          "minimum": 0.0,
+          "outerIterations": 0,
+          "rms": 0.0,
+          "solveMs": 0.0,
+          "status": "",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": false,
+          "validationMs": 0.0,
+          "violations": 0
+        },
+        "optimizationAndRebuildMs": 0.0,
+        "finalPathMs": 0.0,
+        "stages": {
+          "designCoordinates": {
+            "ms": 12.6963,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 12.6839,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 2482.656,
+            "ok": true,
+            "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links."
+          },
+          "sdfFields": {
+            "ms": 1147.7736,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 718.7435,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 147.7323,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.808290481567383,
+          "heightMinimum": 5.094367504119873,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.678899937635534,
+          "targets": 16502,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16502,
+          "maxDifferenceFromInterpolatedHeight": 9.445224229409632e-07,
+          "maximum": 18.80828953704496,
+          "minimum": 5.094367366124907,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 2,
+        "success": true,
+        "pipelineMs": 4733.4501,
+        "diagnosticMs": 200.5228,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 0,
+          "contacts": 0,
+          "converged": false,
+          "crossLayerBlocks": 0,
+          "degreesOfFreedom": 0,
+          "factorizations": 0,
+          "initialMaxDeviation": 0.0,
+          "initialMaximum": 0.0,
+          "initialMinimum": 0.0,
+          "initialRms": 0.0,
+          "lineSearchTrials": 0,
+          "linearizationMs": 0.0,
+          "maxBoundaryError": 0.0,
+          "maxDeviation": 0.0,
+          "maxDisplacement": 0.0,
+          "maximum": 0.0,
+          "milliseconds": 0.0,
+          "minimum": 0.0,
+          "outerIterations": 0,
+          "rms": 0.0,
+          "solveMs": 0.0,
+          "status": "",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": false,
+          "validationMs": 0.0,
+          "violations": 0
+        },
+        "optimizationAndRebuildMs": 0.0,
+        "finalPathMs": 0.0,
+        "stages": {
+          "designCoordinates": {
+            "ms": 13.6012,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 11.8855,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 2639.2535,
+            "ok": true,
+            "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links."
+          },
+          "sdfFields": {
+            "ms": 1189.3662,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 750.9798,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 128.2213,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Combined 16502 print-path vertices; disconnected curves retained without travel links.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.808290481567383,
+          "heightMinimum": 5.094367504119873,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.678899937635534,
+          "targets": 16502,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16502,
+          "maxDifferenceFromInterpolatedHeight": 9.445224229409632e-07,
+          "maximum": 18.80828953704496,
+          "minimum": 5.094367366124907,
+          "misses": 0
+        }
+      }
+    ],
+    "pipelineMedianMs": 4538.9205,
+    "pipelineMinMs": 4522.402,
+    "pipelineMaxMs": 4733.4501,
+    "independentAudit": {
+      "method": "Independent brute-force first-positive triangle rays; targets S1..top against S0..previous; straight 3D chords with normalized linear axis interpolation",
+      "targetStats": {
+        "samples": 16502,
+        "hits": 16502,
+        "misses": 0,
+        "minimum": 5.0943673661249065,
+        "maximum": 18.80828953704496,
+        "nominalTarget": 8,
+        "weightedRms": 1.9654762239954695,
+        "maximumDeviation": 10.80828953704496,
+        "unweightedRms": 1.9625975523294592,
+        "unweightedP95Deviation": 3.0540920847311144,
+        "weightedP95Deviation": 3.0066936684668057,
+        "bestFitMeanHeight": 9.54175407982358,
+        "bestFitRms": 1.2190533804714347,
+        "bestFitMinimaxHeight": 11.951328451584933,
+        "bestFitMaximumDeviation": 6.856961085460027,
+        "outsideExact": 211,
+        "outsideTolerance": 195
+      },
+      "chordStats": {
+        "samples": 214872,
+        "hits": 214872,
+        "misses": 0,
+        "minimum": 5.094615024988249,
+        "maximum": 18.43257658539469,
+        "nominalTarget": 8,
+        "weightedRms": 1.9471622980068606,
+        "maximumDeviation": 10.432576585394688,
+        "unweightedRms": 1.944199629644724,
+        "unweightedP95Deviation": 2.994408354424616,
+        "weightedP95Deviation": 2.992406965339068,
+        "bestFitMeanHeight": 9.538983418961987,
+        "bestFitRms": 1.192883502668818,
+        "bestFitMinimaxHeight": 11.763595805191468,
+        "bestFitMaximumDeviation": 6.668980780203221,
+        "outsideExact": 2259,
+        "outsideTolerance": 2086
+      },
+      "maximumChordSpacing": 1,
+      "maximumDifferenceFromStoredHeights": 9.445224229409632e-07,
+      "completeSections": 62,
+      "tcpLayers": 61,
+      "components": 62,
+      "targets": 16502,
+      "junctions": 244,
+      "allRequiredOuterTags": true,
+      "fixedOuterBudgets": true,
+      "fourJunctionsPerLayer": true,
+      "worstTargets": [
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 192,
+          "height": 18.80828953704496
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 159,
+          "height": 16.842536611826286
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 172,
+          "height": 16.16571037400779
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 106,
+          "height": 16.071120318618295
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 123,
+          "height": 15.882826828518656
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 17,
+          "height": 15.629002342703437
+        },
+        {
+          "layer": 58,
+          "component": 0,
+          "target": 230,
+          "height": 15.603615410116936
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 124,
+          "height": 15.342662311601073
+        },
+        {
+          "layer": 56,
+          "component": 0,
+          "target": 111,
+          "height": 15.258243565577779
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 246,
+          "height": 15.186216285949985
+        }
+      ],
+      "braceCoverage": {
+        "available": true,
+        "prescribedBraces": 183,
+        "samples": 3702,
+        "missingSamples": 0,
+        "maximumDistance": 15.086306935744664,
+        "maximumDistanceOverTolerance": 0.27937605436564195,
+        "missing": [],
+        "method": "Mapped prescribed brace centerline, retained sides outside authored 1.5-width trim gap plus two grid cells, compared to final fabricated 2D path segments"
+      },
+      "baselineComparison": {
+        "available": true,
+        "sameCompleteLayerCount": true,
+        "sameSectionConnectivity": true,
+        "maximumFixedCapDrift": 0.0
+      },
+      "authoredPrintSynSettings": {
+        "FeatureAngleTol": 165.0,
+        "InnerResampleLength": 20.0,
+        "ResampleLength": 10.0,
+        "SeamOffset": 40.0,
+        "SeamSize": 20.0
+      },
+      "diagnosticSeconds": 18.351669700001366,
+      "continuousGuarantee": false
+    },
+    "envelopeAudit": {
+      "method": "Area-weighted source outer-wall samples cast inward from outward stand-off to FIRST native bead-triangle hit; visible union envelope, no Boolean reconstruction",
+      "mesh": "alice2\\build_bidirectional\\review\\actual-baseline-final-printmesh.json",
+      "paths": "alice2\\build_bidirectional\\review\\actual-baseline-final-run0.json",
+      "units": "mm",
+      "profileSides": 16,
+      "sourceWallSamples": 5000,
+      "sourceWallArea": 874893.803749419,
+      "standOff": 100.0,
+      "inwardRayLimit": 97.61658096313477,
+      "visibleWallEnvelope": {
+        "samples": 5000,
+        "hits": 4983,
+        "misses": 17,
+        "minimumSignedOffset": -97.09608252905755,
+        "maximumSignedOffset": 2.2009243368852083,
+        "meanSignedOffset": -3.912775590429179,
+        "rmsOffset": 6.72577568816651,
+        "p05SignedOffset": -11.319632352505408,
+        "medianSignedOffset": -2.417938928569882,
+        "p95SignedOffset": -0.23237139643039484,
+        "maximumOutwardOvershoot": 2.2009243368852083,
+        "maximumInwardUnderfill": 97.09608252905755,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8821994782259682
+      },
+      "allWallRaysIncludingOccluded": {
+        "samples": 5000,
+        "hits": 4983,
+        "misses": 17,
+        "minimumSignedOffset": -97.09608252905755,
+        "maximumSignedOffset": 2.2009243368852083,
+        "meanSignedOffset": -3.912775590429179,
+        "rmsOffset": 6.72577568816651,
+        "p05SignedOffset": -11.319632352505408,
+        "medianSignedOffset": -2.417938928569882,
+        "p95SignedOffset": -0.23237139643039484,
+        "maximumOutwardOvershoot": 2.2009243368852083,
+        "maximumInwardUnderfill": 97.09608252905755,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8821994782259682
+      },
+      "sourceOccludedOrUnresolvedProbes": 0,
+      "perFaceTag": {
+        "3": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -90.18685750946713,
+          "maximumSignedOffset": -0.028623213588929275,
+          "meanSignedOffset": -4.073896226330839,
+          "rmsOffset": 6.491493652905559,
+          "p05SignedOffset": -11.953411317186024,
+          "medianSignedOffset": -2.74215916199239,
+          "p95SignedOffset": -0.330393495968508,
+          "maximumOutwardOvershoot": 0.0,
+          "maximumInwardUnderfill": 90.18685750946713,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9002770083102494
+        },
+        "4": {
+          "samples": 693,
+          "hits": 680,
+          "misses": 13,
+          "minimumSignedOffset": -97.09608252905755,
+          "maximumSignedOffset": 2.003799114423458,
+          "meanSignedOffset": -4.03168766590278,
+          "rmsOffset": 8.92951867839073,
+          "p05SignedOffset": -10.411704758340775,
+          "medianSignedOffset": -1.9972640074082761,
+          "p95SignedOffset": 0.0989425420937522,
+          "maximumOutwardOvershoot": 2.003799114423458,
+          "maximumInwardUnderfill": 97.09608252905755,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8367647058823529
+        },
+        "5": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -65.37457759736691,
+          "maximumSignedOffset": 0.011259848918015791,
+          "meanSignedOffset": -3.8495611355590644,
+          "rmsOffset": 5.678671563773471,
+          "p05SignedOffset": -11.241782961384942,
+          "medianSignedOffset": -2.632254642246238,
+          "p95SignedOffset": -0.32048256377798623,
+          "maximumOutwardOvershoot": 0.011259848918015791,
+          "maximumInwardUnderfill": 65.37457759736691,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9041551246537397
+        },
+        "6": {
+          "samples": 693,
+          "hits": 693,
+          "misses": 0,
+          "minimumSignedOffset": -72.17956014454762,
+          "maximumSignedOffset": 2.2009243368852083,
+          "meanSignedOffset": -3.5410860260944115,
+          "rmsOffset": 7.299253594126596,
+          "p05SignedOffset": -9.630743600602656,
+          "medianSignedOffset": -1.7359833297892493,
+          "p95SignedOffset": 0.037567250585723855,
+          "maximumOutwardOvershoot": 2.2009243368852083,
+          "maximumInwardUnderfill": 72.17956014454762,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8225108225108226
+        }
+      },
+      "localEnvelopeWithinOneWidth": {
+        "samples": 4961,
+        "hits": 4961,
+        "misses": 0,
+        "minimumSignedOffset": -36.81710830877216,
+        "maximumSignedOffset": 2.2009243368852083,
+        "meanSignedOffset": -3.669018109330853,
+        "rmsOffset": 5.3512543194880795,
+        "p05SignedOffset": -10.846573702927657,
+        "medianSignedOffset": -2.409236541915817,
+        "p95SignedOffset": -0.23215422548530285,
+        "maximumOutwardOvershoot": 2.2009243368852083,
+        "maximumInwardUnderfill": 36.81710830877216,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8816770812336221
+      },
+      "distantHitOrMissingSamples": 39,
+      "cornerBisectorEnvelope": {
+        "samples": 288,
+        "hits": 288,
+        "misses": 0,
+        "minimumSignedOffset": -19.51285980727822,
+        "maximumSignedOffset": -4.118653287327945,
+        "meanSignedOffset": -9.011650405742117,
+        "rmsOffset": 9.533705360323475,
+        "p05SignedOffset": -14.856024521851637,
+        "medianSignedOffset": -8.306096652942102,
+        "p95SignedOffset": -5.086414152475385,
+        "maximumOutwardOvershoot": 0.0,
+        "maximumInwardUnderfill": 19.51285980727822,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 1.0
+      },
+      "nativeRingWallPlaneCrests": {
+        "samples": 8967,
+        "hits": 8967,
+        "misses": 0,
+        "minimumSignedOffset": -7.864936863252524,
+        "maximumSignedOffset": 3.139876383312127,
+        "meanSignedOffset": -0.3438825544857296,
+        "rmsOffset": 1.1077696815965372,
+        "p05SignedOffset": -1.0751902290437203,
+        "medianSignedOffset": -0.13477476952552692,
+        "p95SignedOffset": 0.24121562461142915,
+        "maximumOutwardOvershoot": 3.139876383312127,
+        "maximumInwardUnderfill": 7.864936863252524,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.12435580946683167
+      },
+      "cornerRingWallPlaneCrests": {
+        "samples": 488,
+        "hits": 488,
+        "misses": 0,
+        "minimumSignedOffset": -7.864936863252524,
+        "maximumSignedOffset": 3.139876383312127,
+        "meanSignedOffset": -3.432762081005909,
+        "rmsOffset": 4.445192532749259,
+        "p05SignedOffset": -7.167622759761434,
+        "medianSignedOffset": -4.227325028332427,
+        "p95SignedOffset": 1.521532188262707,
+        "maximumOutwardOvershoot": 3.139876383312127,
+        "maximumInwardUnderfill": 7.864936863252524,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9303278688524588
+      },
+      "ringCrestsPerFaceTag": {
+        "3": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.623102917712049,
+          "maximumSignedOffset": 0.5140207491281971,
+          "meanSignedOffset": -0.3698024713813678,
+          "rmsOffset": 1.158581162464148,
+          "p05SignedOffset": -0.586519113115407,
+          "medianSignedOffset": -0.13372959433125411,
+          "p95SignedOffset": -0.026799523053459076,
+          "maximumOutwardOvershoot": 0.5140207491281971,
+          "maximumInwardUnderfill": 7.623102917712049,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.06248066811011443
+        },
+        "4": {
+          "samples": 1220,
+          "hits": 1220,
+          "misses": 0,
+          "minimumSignedOffset": -7.008339560758135,
+          "maximumSignedOffset": 2.8963273806450394,
+          "meanSignedOffset": -0.3860046085206997,
+          "rmsOffset": 1.0656701019743409,
+          "p05SignedOffset": -1.909170627848191,
+          "medianSignedOffset": -0.19630132787883595,
+          "p95SignedOffset": 0.5851690949374095,
+          "maximumOutwardOvershoot": 2.8963273806450394,
+          "maximumInwardUnderfill": 7.008339560758135,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.3934426229508197
+        },
+        "5": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.864936863252524,
+          "maximumSignedOffset": 0.22702546878289437,
+          "meanSignedOffset": -0.3825241675845101,
+          "rmsOffset": 1.1898789062917736,
+          "p05SignedOffset": -0.5927850972166162,
+          "medianSignedOffset": -0.13600568744491556,
+          "p95SignedOffset": -0.030329081128447535,
+          "maximumOutwardOvershoot": 0.22702546878289437,
+          "maximumInwardUnderfill": 7.864936863252524,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.0630992885864522
+        },
+        "6": {
+          "samples": 1281,
+          "hits": 1281,
+          "misses": 0,
+          "minimumSignedOffset": -5.131992386798632,
+          "maximumSignedOffset": 3.139876383312127,
+          "meanSignedOffset": -0.17264433378902966,
+          "rmsOffset": 0.6864220555243968,
+          "p05SignedOffset": -1.0557715533997043,
+          "medianSignedOffset": -0.08431382277109196,
+          "p95SignedOffset": 0.5253936409550357,
+          "maximumOutwardOvershoot": 3.139876383312127,
+          "maximumInwardUnderfill": 5.131992386798632,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.19125683060109294
+        }
+      },
+      "maximumNativeProfileTopTCPError": 0.0,
+      "extremeWallSamples": [
+        {
+          "position": [
+            621.2808362098339,
+            646.5804731061609,
+            145.28586426596917
+          ],
+          "faceTag": 4,
+          "signedOffset": -97.09608252905755
+        },
+        {
+          "position": [
+            615.3019491822988,
+            643.2242271219498,
+            113.55400149930304
+          ],
+          "faceTag": 4,
+          "signedOffset": -92.40446977089786
+        },
+        {
+          "position": [
+            107.34092869768904,
+            576.7359305943298,
+            405.04815994649755
+          ],
+          "faceTag": 3,
+          "signedOffset": -90.18685750946713
+        },
+        {
+          "position": [
+            595.689050005114,
+            646.1733103531124,
+            9.4631143392682
+          ],
+          "faceTag": 4,
+          "signedOffset": -81.87718686349706
+        },
+        {
+          "position": [
+            138.2375924784066,
+            567.5824943755788,
+            233.91930187592496
+          ],
+          "faceTag": 6,
+          "signedOffset": -72.17956014454762
+        },
+        {
+          "position": [
+            631.4505655679661,
+            725.3530268425898,
+            199.2609167015741
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            633.6334569690774,
+            645.5124665396609,
+            210.84702334465246
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            649.4951048615426,
+            649.8835361022991,
+            295.03243918137355
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            642.3928283863455,
+            729.2133695986226,
+            257.3386791680473
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            649.2689169009235,
+            722.446756363564,
+            293.83199665632424
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        }
+      ],
+      "rayOracleVerification": {
+        "bruteForceRays": 24,
+        "maximumHitDistanceDifference": 1.4210854715202004e-13,
+        "hitStatusMismatches": 0,
+        "knownPlaneHitMiss": true,
+        "everyOriginOutsideWholeBeadBoundingBox": true,
+        "maximumActualStandOff": 100.0
+      },
+      "pairedVsBaseline": {
+        "available": false
+      },
+      "sourceWinding": {
+        "signedVolume": 81720233.41550437,
+        "outwardNormalsFlipped": false,
+        "originalPolygonFaceTagsValidated": true
+      },
+      "generatedProbeArchive": "alice2\\build_bidirectional\\review\\actual-baseline-final-envelope.probes.npz",
+      "interpretation": [
+        "Positive offset is outward overshoot; negative is inward underfill.",
+        "Wall-ray results include bead scallops and intended seam/slot openings; no openings are silently masked.",
+        "Ring crest support is against the nearest matching-tag source triangle plane, not a complete-solid distance.",
+        "Input caps are excluded: hollow/infill and the unprinted substrate are not wall-envelope failures.",
+        "The 0.5 mm fraction is a descriptive diagnostic, not a user-specified acceptance tolerance.",
+        "Native loft quads use fan triangulation; finite wall/corner probes are not a continuous or Hausdorff certificate."
+      ],
+      "diagnosticSeconds": 14.77523090003524
+    }
+  },
+  "joint": {
+    "loadMs": 120.0662,
+    "runs": [
+      {
+        "repeat": 0,
+        "success": false,
+        "pipelineMs": 15852.4174,
+        "diagnosticMs": 247.9588,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 205.2455,
+          "maxBoundaryError": 4.153310973205961e-05,
+          "maxDeviation": 10.806105334217886,
+          "maxDisplacement": 0.07814836087615074,
+          "maximum": 18.806105334217886,
+          "milliseconds": 6123.2363,
+          "minimum": 5.095316702661174,
+          "outerIterations": 4,
+          "rms": 1.9650383171635721,
+          "solveMs": 863.7935,
+          "status": "Self-intersecting complete layer.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 4179.5829,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 7666.6619,
+        "finalPathMs": 3417.9552,
+        "stages": {
+          "designCoordinates": {
+            "ms": 10.5393,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 21.1629,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 13586.9835,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=6123.24; geometry/chartMs=7666.66; finalPathMs=3417.96; Self-intersecting complete layer."
+          },
+          "sdfFields": {
+            "ms": 1261.2364,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 823.6691,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 148.5705,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=6123.24; geometry/chartMs=7666.66; finalPathMs=3417.96; Self-intersecting complete layer.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80611228942871,
+          "heightMinimum": 5.095378398895264,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.680582905837748,
+          "targets": 16505,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16505,
+          "maxDifferenceFromInterpolatedHeight": 9.406749015283822e-07,
+          "maximum": 18.806112712098674,
+          "minimum": 5.095378438102957,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 1,
+        "success": false,
+        "pipelineMs": 14593.6944,
+        "diagnosticMs": 234.0852,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 148.19400000000002,
+          "maxBoundaryError": 4.153310973205961e-05,
+          "maxDeviation": 10.806105334217886,
+          "maxDisplacement": 0.07814836087615074,
+          "maximum": 18.806105334217886,
+          "milliseconds": 5889.8871,
+          "minimum": 5.095316702661174,
+          "outerIterations": 4,
+          "rms": 1.9650383171635721,
+          "solveMs": 778.0467,
+          "status": "Self-intersecting complete layer.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 4223.960899999999,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 7210.9406,
+        "finalPathMs": 2554.2563,
+        "stages": {
+          "designCoordinates": {
+            "ms": 12.6762,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 15.0423,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 12401.294,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=5889.89; geometry/chartMs=7210.94; finalPathMs=2554.26; Self-intersecting complete layer."
+          },
+          "sdfFields": {
+            "ms": 1206.6296,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 812.1187,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 145.7405,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=5889.89; geometry/chartMs=7210.94; finalPathMs=2554.26; Self-intersecting complete layer.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80611228942871,
+          "heightMinimum": 5.095378398895264,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.680582905837748,
+          "targets": 16505,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16505,
+          "maxDifferenceFromInterpolatedHeight": 9.406749015283822e-07,
+          "maximum": 18.806112712098674,
+          "minimum": 5.095378438102957,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 2,
+        "success": false,
+        "pipelineMs": 15316.1183,
+        "diagnosticMs": 238.5324,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": true,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 161.67049999999998,
+          "maxBoundaryError": 4.153310973205961e-05,
+          "maxDeviation": 10.806105334217886,
+          "maxDisplacement": 0.07814836087615074,
+          "maximum": 18.806105334217886,
+          "milliseconds": 6289.3507,
+          "minimum": 5.095316702661174,
+          "outerIterations": 4,
+          "rms": 1.9650383171635721,
+          "solveMs": 797.0531,
+          "status": "Self-intersecting complete layer.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 4537.0806,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 7675.4881,
+        "finalPathMs": 2847.8138,
+        "stages": {
+          "designCoordinates": {
+            "ms": 11.5848,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 15.0264,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 13190.8715,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=6289.35; geometry/chartMs=7675.49; finalPathMs=2847.81; Self-intersecting complete layer."
+          },
+          "sdfFields": {
+            "ms": 1201.6391,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 779.9091,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 116.8921,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09538,18.8061] mm; outside=195; iterations=3/4; correctionMs=6289.35; geometry/chartMs=7675.49; finalPathMs=2847.81; Self-intersecting complete layer.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80611228942871,
+          "heightMinimum": 5.095378398895264,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.680582905837748,
+          "targets": 16505,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16505,
+          "maxDifferenceFromInterpolatedHeight": 9.406749015283822e-07,
+          "maximum": 18.806112712098674,
+          "minimum": 5.095378438102957,
+          "misses": 0
+        }
+      }
+    ],
+    "pipelineMedianMs": 15316.1183,
+    "pipelineMinMs": 14593.6944,
+    "pipelineMaxMs": 15852.4174,
+    "independentAudit": {
+      "method": "Independent brute-force first-positive triangle rays; targets S1..top against S0..previous; straight 3D chords with normalized linear axis interpolation",
+      "targetStats": {
+        "samples": 16505,
+        "hits": 16505,
+        "misses": 0,
+        "minimum": 5.095378438102957,
+        "maximum": 18.806112712098674,
+        "nominalTarget": 8,
+        "weightedRms": 1.9651368106359786,
+        "maximumDeviation": 10.806112712098674,
+        "unweightedRms": 1.961910927713769,
+        "unweightedP95Deviation": 3.0532988811250177,
+        "weightedP95Deviation": 3.0061903111614594,
+        "bestFitMeanHeight": 9.541695533186788,
+        "bestFitRms": 1.218580144048167,
+        "bestFitMinimaxHeight": 11.950745575100814,
+        "bestFitMaximumDeviation": 6.8553671369978595,
+        "outsideExact": 211,
+        "outsideTolerance": 195
+      },
+      "chordStats": {
+        "samples": 214872,
+        "hits": 214872,
+        "misses": 0,
+        "minimum": 5.095623573083136,
+        "maximum": 18.43043932288775,
+        "nominalTarget": 8,
+        "weightedRms": 1.9468548573684075,
+        "maximumDeviation": 10.43043932288775,
+        "unweightedRms": 1.943897178078884,
+        "unweightedP95Deviation": 2.9939377247606993,
+        "weightedP95Deviation": 2.992004014713281,
+        "bestFitMeanHeight": 9.53894789553058,
+        "bestFitRms": 1.1924274445436749,
+        "bestFitMinimaxHeight": 11.763031447985444,
+        "bestFitMaximumDeviation": 6.667407874902308,
+        "outsideExact": 2254,
+        "outsideTolerance": 2086
+      },
+      "maximumChordSpacing": 1,
+      "maximumDifferenceFromStoredHeights": 9.406749015283822e-07,
+      "completeSections": 62,
+      "tcpLayers": 61,
+      "components": 62,
+      "targets": 16505,
+      "junctions": 244,
+      "allRequiredOuterTags": true,
+      "fixedOuterBudgets": true,
+      "fourJunctionsPerLayer": true,
+      "worstTargets": [
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 192,
+          "height": 18.806112712098674
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 160,
+          "height": 16.840661786554247
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 172,
+          "height": 16.161570536011816
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 106,
+          "height": 16.069763901099485
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 123,
+          "height": 15.885669274217873
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 17,
+          "height": 15.628801187536583
+        },
+        {
+          "layer": 58,
+          "component": 0,
+          "target": 230,
+          "height": 15.601163810241854
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 124,
+          "height": 15.341979895026183
+        },
+        {
+          "layer": 56,
+          "component": 0,
+          "target": 113,
+          "height": 15.255114022327614
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 246,
+          "height": 15.184523629781793
+        }
+      ],
+      "braceCoverage": {
+        "available": true,
+        "prescribedBraces": 183,
+        "samples": 3702,
+        "missingSamples": 0,
+        "maximumDistance": 15.084698096550877,
+        "maximumDistanceOverTolerance": 0.2793462610472385,
+        "missing": [],
+        "method": "Mapped prescribed brace centerline, retained sides outside authored 1.5-width trim gap plus two grid cells, compared to final fabricated 2D path segments"
+      },
+      "baselineComparison": {
+        "available": true,
+        "sameCompleteLayerCount": true,
+        "sameSectionConnectivity": true,
+        "maximumFixedCapDrift": 0.0
+      },
+      "authoredPrintSynSettings": {
+        "FeatureAngleTol": 165.0,
+        "InnerResampleLength": 20.0,
+        "ResampleLength": 10.0,
+        "SeamOffset": 40.0,
+        "SeamSize": 20.0
+      },
+      "diagnosticSeconds": 19.284189200028777,
+      "continuousGuarantee": false
+    },
+    "envelopeAudit": {
+      "method": "Area-weighted source outer-wall samples cast inward from outward stand-off to FIRST native bead-triangle hit; visible union envelope, no Boolean reconstruction",
+      "mesh": "alice2\\build_bidirectional\\review\\actual-joint-final-printmesh.json",
+      "paths": "alice2\\build_bidirectional\\review\\actual-joint-final-run0.json",
+      "units": "mm",
+      "profileSides": 16,
+      "sourceWallSamples": 5000,
+      "sourceWallArea": 874893.803749419,
+      "standOff": 100.0,
+      "inwardRayLimit": 97.61222457885742,
+      "visibleWallEnvelope": {
+        "samples": 5000,
+        "hits": 4982,
+        "misses": 18,
+        "minimumSignedOffset": -97.10079331514021,
+        "maximumSignedOffset": 2.200746871137241,
+        "meanSignedOffset": -3.9046437904423534,
+        "rmsOffset": 6.707632503852636,
+        "p05SignedOffset": -11.34615837064041,
+        "medianSignedOffset": -2.4287759493541046,
+        "p95SignedOffset": -0.23255710029557974,
+        "maximumOutwardOvershoot": 2.200746871137241,
+        "maximumInwardUnderfill": 97.10079331514021,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8819751103974309
+      },
+      "allWallRaysIncludingOccluded": {
+        "samples": 5000,
+        "hits": 4982,
+        "misses": 18,
+        "minimumSignedOffset": -97.10079331514021,
+        "maximumSignedOffset": 2.200746871137241,
+        "meanSignedOffset": -3.9046437904423534,
+        "rmsOffset": 6.707632503852636,
+        "p05SignedOffset": -11.34615837064041,
+        "medianSignedOffset": -2.4287759493541046,
+        "p95SignedOffset": -0.23255710029557974,
+        "maximumOutwardOvershoot": 2.200746871137241,
+        "maximumInwardUnderfill": 97.10079331514021,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8819751103974309
+      },
+      "sourceOccludedOrUnresolvedProbes": 0,
+      "perFaceTag": {
+        "3": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -90.44239668529457,
+          "maximumSignedOffset": -0.03913036321579,
+          "meanSignedOffset": -4.07633964351909,
+          "rmsOffset": 6.495488840828637,
+          "p05SignedOffset": -11.910364453090764,
+          "medianSignedOffset": -2.7466885164763966,
+          "p95SignedOffset": -0.32980567521832427,
+          "maximumOutwardOvershoot": 0.0,
+          "maximumInwardUnderfill": 90.44239668529457,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9002770083102494
+        },
+        "4": {
+          "samples": 693,
+          "hits": 679,
+          "misses": 14,
+          "minimumSignedOffset": -97.10079331514021,
+          "maximumSignedOffset": 2.0003807772387603,
+          "meanSignedOffset": -3.9661963910770983,
+          "rmsOffset": 8.804954152996597,
+          "p05SignedOffset": -10.429611190693748,
+          "medianSignedOffset": -2.0432245095296366,
+          "p95SignedOffset": 0.09973058170406546,
+          "maximumOutwardOvershoot": 2.0003807772387603,
+          "maximumInwardUnderfill": 97.10079331514021,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8365243004418261
+        },
+        "5": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -65.19391890745374,
+          "maximumSignedOffset": 0.015865625846899434,
+          "meanSignedOffset": -3.848138086281104,
+          "rmsOffset": 5.677707550798642,
+          "p05SignedOffset": -11.31687131807459,
+          "medianSignedOffset": -2.62716009172982,
+          "p95SignedOffset": -0.3236261125734927,
+          "maximumOutwardOvershoot": 0.015865625846899434,
+          "maximumInwardUnderfill": 65.19391890745374,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9036011080332411
+        },
+        "6": {
+          "samples": 693,
+          "hits": 693,
+          "misses": 0,
+          "minimumSignedOffset": -73.13206069929973,
+          "maximumSignedOffset": 2.200746871137241,
+          "meanSignedOffset": -3.5443083869453127,
+          "rmsOffset": 7.323562813647466,
+          "p05SignedOffset": -9.585065758620374,
+          "medianSignedOffset": -1.7404116009484483,
+          "p95SignedOffset": 0.03802045819024613,
+          "maximumOutwardOvershoot": 2.200746871137241,
+          "maximumInwardUnderfill": 73.13206069929973,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8225108225108226
+        }
+      },
+      "localEnvelopeWithinOneWidth": {
+        "samples": 4961,
+        "hits": 4961,
+        "misses": 0,
+        "minimumSignedOffset": -37.28549391520383,
+        "maximumSignedOffset": 2.200746871137241,
+        "meanSignedOffset": -3.6673646404563174,
+        "rmsOffset": 5.349310758450419,
+        "p05SignedOffset": -10.94288245403665,
+        "medianSignedOffset": -2.4168623288359896,
+        "p95SignedOffset": -0.23118462986352029,
+        "maximumOutwardOvershoot": 2.200746871137241,
+        "maximumInwardUnderfill": 37.28549391520383,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8814755089699656
+      },
+      "distantHitOrMissingSamples": 39,
+      "cornerBisectorEnvelope": {
+        "samples": 288,
+        "hits": 288,
+        "misses": 0,
+        "minimumSignedOffset": -19.2654911715602,
+        "maximumSignedOffset": -4.137081031597916,
+        "meanSignedOffset": -9.007083625343196,
+        "rmsOffset": 9.527067994190794,
+        "p05SignedOffset": -14.863381276797696,
+        "medianSignedOffset": -8.336609690006796,
+        "p95SignedOffset": -5.086175960919405,
+        "maximumOutwardOvershoot": 0.0,
+        "maximumInwardUnderfill": 19.2654911715602,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 1.0
+      },
+      "nativeRingWallPlaneCrests": {
+        "samples": 8967,
+        "hits": 8967,
+        "misses": 0,
+        "minimumSignedOffset": -7.864038650167089,
+        "maximumSignedOffset": 3.1405863260958795,
+        "meanSignedOffset": -0.3437025264928364,
+        "rmsOffset": 1.1076171252497367,
+        "p05SignedOffset": -1.0752327820321017,
+        "medianSignedOffset": -0.13454838171201136,
+        "p95SignedOffset": 0.2411296447193484,
+        "maximumOutwardOvershoot": 3.1405863260958795,
+        "maximumInwardUnderfill": 7.864038650167089,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.1243549990643491
+      },
+      "cornerRingWallPlaneCrests": {
+        "samples": 488,
+        "hits": 488,
+        "misses": 0,
+        "minimumSignedOffset": -7.864038650167089,
+        "maximumSignedOffset": 3.1405863260958795,
+        "meanSignedOffset": -3.4317679565253956,
+        "rmsOffset": 4.444423780545556,
+        "p05SignedOffset": -7.166324040557302,
+        "medianSignedOffset": -4.226774689110791,
+        "p95SignedOffset": 1.5243191201526507,
+        "maximumOutwardOvershoot": 3.1405863260958795,
+        "maximumInwardUnderfill": 7.864038650167089,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9303278688524588
+      },
+      "ringCrestsPerFaceTag": {
+        "3": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.620109728257068,
+          "maximumSignedOffset": 0.5151370307225561,
+          "meanSignedOffset": -0.3696726410732969,
+          "rmsOffset": 1.1584181748382463,
+          "p05SignedOffset": -0.5864724908992928,
+          "medianSignedOffset": -0.13338886225140892,
+          "p95SignedOffset": -0.026476832364073596,
+          "maximumOutwardOvershoot": 0.5151370307225561,
+          "maximumInwardUnderfill": 7.620109728257068,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.06248066811011443
+        },
+        "4": {
+          "samples": 1220,
+          "hits": 1220,
+          "misses": 0,
+          "minimumSignedOffset": -7.007700078841574,
+          "maximumSignedOffset": 2.8966288982720525,
+          "meanSignedOffset": -0.3865859043494522,
+          "rmsOffset": 1.0664156667663307,
+          "p05SignedOffset": -1.9093653408745055,
+          "medianSignedOffset": -0.19731397705146697,
+          "p95SignedOffset": 0.585291468392118,
+          "maximumOutwardOvershoot": 2.8966288982720525,
+          "maximumInwardUnderfill": 7.007700078841574,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.3934426229508197
+        },
+        "5": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.864038650167089,
+          "maximumSignedOffset": 0.2273897844484539,
+          "meanSignedOffset": -0.3819794519375678,
+          "rmsOffset": 1.1892808428863617,
+          "p05SignedOffset": -0.5927271702623002,
+          "medianSignedOffset": -0.13523275142276153,
+          "p95SignedOffset": -0.03013712990610723,
+          "maximumOutwardOvershoot": 0.2273897844484539,
+          "maximumInwardUnderfill": 7.864038650167089,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.0630992885864522
+        },
+        "6": {
+          "samples": 1281,
+          "hits": 1281,
+          "misses": 0,
+          "minimumSignedOffset": -5.131983042585758,
+          "maximumSignedOffset": 3.1405863260958795,
+          "meanSignedOffset": -0.17249899805003724,
+          "rmsOffset": 0.6867781755420009,
+          "p05SignedOffset": -1.0527944272220007,
+          "medianSignedOffset": -0.08428827146804108,
+          "p95SignedOffset": 0.5256287494361369,
+          "maximumOutwardOvershoot": 3.1405863260958795,
+          "maximumInwardUnderfill": 5.131983042585758,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.19125683060109294
+        }
+      },
+      "maximumNativeProfileTopTCPError": 0.0,
+      "extremeWallSamples": [
+        {
+          "position": [
+            621.2808362098339,
+            646.5804731061609,
+            145.28586426596917
+          ],
+          "faceTag": 4,
+          "signedOffset": -97.10079331514021
+        },
+        {
+          "position": [
+            615.3019491822988,
+            643.2242271219498,
+            113.55400149930304
+          ],
+          "faceTag": 4,
+          "signedOffset": -92.40159744562555
+        },
+        {
+          "position": [
+            107.34092869768904,
+            576.7359305943298,
+            405.04815994649755
+          ],
+          "faceTag": 3,
+          "signedOffset": -90.44239668529457
+        },
+        {
+          "position": [
+            595.689050005114,
+            646.1733103531124,
+            9.4631143392682
+          ],
+          "faceTag": 4,
+          "signedOffset": -81.8766470795251
+        },
+        {
+          "position": [
+            138.2375924784066,
+            567.5824943755788,
+            233.91930187592496
+          ],
+          "faceTag": 6,
+          "signedOffset": -73.13206069929973
+        },
+        {
+          "position": [
+            612.0359251974911,
+            722.6296720917787,
+            96.22038694862336
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            633.882639932915,
+            727.6786250828372,
+            212.16960878852296
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            631.4505655679661,
+            725.3530268425898,
+            199.2609167015741
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            633.6334569690774,
+            645.5124665396609,
+            210.84702334465246
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            638.7121934741199,
+            727.7379465251861,
+            237.8033724921885
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        }
+      ],
+      "rayOracleVerification": {
+        "bruteForceRays": 24,
+        "maximumHitDistanceDifference": 1.8474111129762605e-13,
+        "hitStatusMismatches": 0,
+        "knownPlaneHitMiss": true,
+        "everyOriginOutsideWholeBeadBoundingBox": true,
+        "maximumActualStandOff": 100.0
+      },
+      "pairedVsBaseline": {
+        "available": true,
+        "baseline": "alice2\\build_bidirectional\\review\\actual-baseline-final-envelope.json",
+        "sameSourceProbes": true,
+        "pairedVisibleHits": 4982,
+        "changedHitStatus": 1,
+        "largestAbsoluteEnvelopeChange": 24.722697542952318,
+        "p95AbsoluteEnvelopeChange": 0.10961139624211141,
+        "meanSignedEnvelopeChange": 0.0029363255978673915,
+        "maximumIncreaseInAbsoluteSourceError": 22.312805654849598,
+        "meanChangeInAbsoluteSourceError": -0.002932051822543713
+      },
+      "sourceWinding": {
+        "signedVolume": 81720233.41550437,
+        "outwardNormalsFlipped": false,
+        "originalPolygonFaceTagsValidated": true
+      },
+      "generatedProbeArchive": "alice2\\build_bidirectional\\review\\actual-joint-final-envelope.probes.npz",
+      "interpretation": [
+        "Positive offset is outward overshoot; negative is inward underfill.",
+        "Wall-ray results include bead scallops and intended seam/slot openings; no openings are silently masked.",
+        "Ring crest support is against the nearest matching-tag source triangle plane, not a complete-solid distance.",
+        "Input caps are excluded: hollow/infill and the unprinted substrate are not wall-envelope failures.",
+        "The 0.5 mm fraction is a descriptive diagnostic, not a user-specified acceptance tolerance.",
+        "Native loft quads use fan triangulation; finite wall/corner probes are not a continuous or Hausdorff certificate."
+      ],
+      "diagnosticSeconds": 15.45040810003411
+    }
+  },
+  "lagged": {
+    "loadMs": 186.484,
+    "runs": [
+      {
+        "repeat": 0,
+        "success": false,
+        "pipelineMs": 14133.8204,
+        "diagnosticMs": 225.8389,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": false,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 173.9075,
+          "maxBoundaryError": 4.002867473787053e-05,
+          "maxDeviation": 10.806796020268159,
+          "maxDisplacement": 0.054727313251514156,
+          "maximum": 18.80679602026816,
+          "milliseconds": 4986.5386,
+          "minimum": 5.09444086839703,
+          "outerIterations": 4,
+          "rms": 1.9653790413861911,
+          "solveMs": 822.6615,
+          "status": "Transported material triangle folded.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 3120.8401,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 6463.9465,
+        "finalPathMs": 2678.5612,
+        "stages": {
+          "designCoordinates": {
+            "ms": 10.8597,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 12.6623,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 11896.6398,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4986.54; geometry/chartMs=6463.95; finalPathMs=2678.56; Transported material triangle folded."
+          },
+          "sdfFields": {
+            "ms": 1213.8051,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 779.5313,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 220.0834,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4986.54; geometry/chartMs=6463.95; finalPathMs=2678.56; Transported material triangle folded.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80680274963379,
+          "heightMinimum": 5.094475269317627,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.67888356355758,
+          "targets": 16495,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16495,
+          "maxDifferenceFromInterpolatedHeight": 6.486253738557934e-07,
+          "maximum": 18.806803398259163,
+          "minimum": 5.09447531090541,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 1,
+        "success": false,
+        "pipelineMs": 14095.3834,
+        "diagnosticMs": 232.5904,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": false,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 139.0739,
+          "maxBoundaryError": 4.002867473787053e-05,
+          "maxDeviation": 10.806796020268159,
+          "maxDisplacement": 0.054727313251514156,
+          "maximum": 18.80679602026816,
+          "milliseconds": 4789.6664,
+          "minimum": 5.09444086839703,
+          "outerIterations": 4,
+          "rms": 1.9653790413861911,
+          "solveMs": 804.5795,
+          "status": "Transported material triangle folded.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 3028.606599999999,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 6291.9072,
+        "finalPathMs": 2701.4259,
+        "stages": {
+          "designCoordinates": {
+            "ms": 10.7657,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 14.1525,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 11983.5363,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4789.67; geometry/chartMs=6291.91; finalPathMs=2701.43; Transported material triangle folded."
+          },
+          "sdfFields": {
+            "ms": 1193.686,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 748.8112,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 144.2573,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4789.67; geometry/chartMs=6291.91; finalPathMs=2701.43; Transported material triangle folded.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80680274963379,
+          "heightMinimum": 5.094475269317627,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.67888356355758,
+          "targets": 16495,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16495,
+          "maxDifferenceFromInterpolatedHeight": 6.486253738557934e-07,
+          "maximum": 18.806803398259163,
+          "minimum": 5.09447531090541,
+          "misses": 0
+        }
+      },
+      {
+        "repeat": 2,
+        "success": false,
+        "pipelineMs": 13687.2825,
+        "diagnosticMs": 224.1657,
+        "effective": {
+          "damping": 0.0001,
+          "fieldCellSize": 2.0,
+          "iterations": 32,
+          "jointSolve": false,
+          "layerControls": 12,
+          "maxDisplacement": 24.0,
+          "maxStep": 2.0,
+          "maximum": 12.0,
+          "minimum": 6.0,
+          "smoothness": 0.01,
+          "spatialResolution": 4,
+          "targetHeight": 8.0,
+          "timeLimitMs": 10000.0,
+          "tolerance": 0.05
+        },
+        "threads": 20,
+        "jointReport": {
+          "acceptedIterations": 3,
+          "contacts": 16502,
+          "converged": false,
+          "crossLayerBlocks": 42,
+          "degreesOfFreedom": 576,
+          "factorizations": 4,
+          "initialMaxDeviation": 10.808282158816766,
+          "initialMaximum": 18.808282158816766,
+          "initialMinimum": 5.094382682296092,
+          "initialRms": 1.965476153551946,
+          "lineSearchTrials": 33,
+          "linearizationMs": 144.7083,
+          "maxBoundaryError": 4.002867473787053e-05,
+          "maxDeviation": 10.806796020268159,
+          "maxDisplacement": 0.054727313251514156,
+          "maximum": 18.80679602026816,
+          "milliseconds": 4828.3023,
+          "minimum": 5.09444086839703,
+          "outerIterations": 4,
+          "rms": 1.9653790413861911,
+          "solveMs": 773.9289000000001,
+          "status": "Transported material triangle folded.",
+          "timeLimitReached": false,
+          "uniform": false,
+          "unsupportedContacts": 0,
+          "valid": true,
+          "validationMs": 3097.6954000000005,
+          "violations": 195
+        },
+        "optimizationAndRebuildMs": 6234.2351,
+        "finalPathMs": 2555.4968,
+        "stages": {
+          "designCoordinates": {
+            "ms": 11.7973,
+            "ok": true,
+            "status": "computeVolumetricParameterization: vertices=1730 valid=1730 failed=0 (2D=0, 3D=0)."
+          },
+          "layeringField": {
+            "ms": 14.5532,
+            "ok": true,
+            "status": "computeHarmonicField: tet vertices=1730 tets=7232 | equalised 2x, target |grad|=0.00167898, spread (max-min)/mean 1.811 -> 1.30304"
+          },
+          "postprocessAndExperiment": {
+            "ms": 11529.2081,
+            "ok": false,
+            "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4828.3; geometry/chartMs=6234.24; finalPathMs=2555.5; Transported material triangle folded."
+          },
+          "sdfFields": {
+            "ms": 1177.1383,
+            "ok": true,
+            "status": "per-layer fields on 395x198 cells (cell size=2): 62/62 layers, up to 2 boundary segments per layer, bracing on 62 layers, boundary slot on 62 layers"
+          },
+          "sectionsAndCharts": {
+            "ms": 813.9609,
+            "ok": true,
+            "status": "computeContours: generated 62 layers."
+          },
+          "structure": {
+            "ms": 140.4177,
+            "ok": true,
+            "status": "computeBasicStructure: vertices=1047 triangles=2090 bottom-tagged=34 top-tagged=34 | tet-vertices=1730 tets=7232 surface Steiner points=741 degenerate-tets=0"
+          }
+        },
+        "status": "Joint-stack experiment: actual final TCP gaps [5.09448,18.8068] mm; outside=195; iterations=3/4; correctionMs=4828.3; geometry/chartMs=6234.24; finalPathMs=2555.5; Transported material triangle folded.",
+        "invariants": {
+          "components": 62,
+          "heightMaximum": 18.80680274963379,
+          "heightMinimum": 5.094475269317627,
+          "junctions": 244,
+          "outerBudgetsEqual": true,
+          "outerTurnMaximum": 68.62048893832983,
+          "outerTurnP99": 7.67888356355758,
+          "targets": 16495,
+          "tcpLayers": 61
+        },
+        "previousRays": {
+          "hits": 16495,
+          "maxDifferenceFromInterpolatedHeight": 6.486253738557934e-07,
+          "maximum": 18.806803398259163,
+          "minimum": 5.09447531090541,
+          "misses": 0
+        }
+      }
+    ],
+    "pipelineMedianMs": 14095.3834,
+    "pipelineMinMs": 13687.2825,
+    "pipelineMaxMs": 14133.8204,
+    "independentAudit": {
+      "method": "Independent brute-force first-positive triangle rays; targets S1..top against S0..previous; straight 3D chords with normalized linear axis interpolation",
+      "targetStats": {
+        "samples": 16495,
+        "hits": 16495,
+        "misses": 0,
+        "minimum": 5.09447531090541,
+        "maximum": 18.806803398259163,
+        "nominalTarget": 8,
+        "weightedRms": 1.9654454229378078,
+        "maximumDeviation": 10.806803398259163,
+        "unweightedRms": 1.9623466408318595,
+        "unweightedP95Deviation": 3.054044302266208,
+        "weightedP95Deviation": 3.006776475149035,
+        "bestFitMeanHeight": 9.54176105729223,
+        "bestFitRms": 1.2189948944783644,
+        "bestFitMinimaxHeight": 11.950639354582286,
+        "bestFitMaximumDeviation": 6.856164043676877,
+        "outsideExact": 211,
+        "outsideTolerance": 195
+      },
+      "chordStats": {
+        "samples": 214881,
+        "hits": 214881,
+        "misses": 0,
+        "minimum": 5.094709653204757,
+        "maximum": 18.431117415078596,
+        "nominalTarget": 8,
+        "weightedRms": 1.9471424134867046,
+        "maximumDeviation": 10.431117415078596,
+        "unweightedRms": 1.944177811103288,
+        "unweightedP95Deviation": 2.9945035089706753,
+        "weightedP95Deviation": 2.9923752183410706,
+        "bestFitMeanHeight": 9.53898342709661,
+        "bestFitRms": 1.1928510340863205,
+        "bestFitMinimaxHeight": 11.762913534141676,
+        "bestFitMaximumDeviation": 6.66820388093692,
+        "outsideExact": 2256,
+        "outsideTolerance": 2086
+      },
+      "maximumChordSpacing": 1,
+      "maximumDifferenceFromStoredHeights": 6.486253738557934e-07,
+      "completeSections": 62,
+      "tcpLayers": 61,
+      "components": 62,
+      "targets": 16495,
+      "junctions": 244,
+      "allRequiredOuterTags": true,
+      "fixedOuterBudgets": true,
+      "fourJunctionsPerLayer": true,
+      "worstTargets": [
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 192,
+          "height": 18.806803398259163
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 160,
+          "height": 16.84166908336884
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 172,
+          "height": 16.162187909697924
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 106,
+          "height": 16.070406388931186
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 123,
+          "height": 15.886563258102044
+        },
+        {
+          "layer": 59,
+          "component": 0,
+          "target": 17,
+          "height": 15.62891065067859
+        },
+        {
+          "layer": 58,
+          "component": 0,
+          "target": 230,
+          "height": 15.602034568050943
+        },
+        {
+          "layer": 57,
+          "component": 0,
+          "target": 124,
+          "height": 15.34261075333731
+        },
+        {
+          "layer": 56,
+          "component": 0,
+          "target": 113,
+          "height": 15.256076268946071
+        },
+        {
+          "layer": 60,
+          "component": 0,
+          "target": 246,
+          "height": 15.18506369675969
+        }
+      ],
+      "braceCoverage": {
+        "available": true,
+        "prescribedBraces": 183,
+        "samples": 3702,
+        "missingSamples": 0,
+        "maximumDistance": 15.084892477982649,
+        "maximumDistanceOverTolerance": 0.2793498607033824,
+        "missing": [],
+        "method": "Mapped prescribed brace centerline, retained sides outside authored 1.5-width trim gap plus two grid cells, compared to final fabricated 2D path segments"
+      },
+      "baselineComparison": {
+        "available": true,
+        "sameCompleteLayerCount": true,
+        "sameSectionConnectivity": true,
+        "maximumFixedCapDrift": 0.0
+      },
+      "authoredPrintSynSettings": {
+        "FeatureAngleTol": 165.0,
+        "InnerResampleLength": 20.0,
+        "ResampleLength": 10.0,
+        "SeamOffset": 40.0,
+        "SeamSize": 20.0
+      },
+      "diagnosticSeconds": 18.310306400002446,
+      "continuousGuarantee": false
+    },
+    "envelopeAudit": {
+      "method": "Area-weighted source outer-wall samples cast inward from outward stand-off to FIRST native bead-triangle hit; visible union envelope, no Boolean reconstruction",
+      "mesh": "alice2\\build_bidirectional\\review\\actual-lagged-final-printmesh.json",
+      "paths": "alice2\\build_bidirectional\\review\\actual-lagged-final-run0.json",
+      "units": "mm",
+      "profileSides": 16,
+      "sourceWallSamples": 5000,
+      "sourceWallArea": 874893.803749419,
+      "standOff": 100.0,
+      "inwardRayLimit": 97.61360549926758,
+      "visibleWallEnvelope": {
+        "samples": 5000,
+        "hits": 4983,
+        "misses": 17,
+        "minimumSignedOffset": -97.09590434413667,
+        "maximumSignedOffset": 2.2015646960524293,
+        "meanSignedOffset": -3.909369455275141,
+        "rmsOffset": 6.717653401377432,
+        "p05SignedOffset": -11.316521130352484,
+        "medianSignedOffset": -2.418529086738559,
+        "p95SignedOffset": -0.23261996994052936,
+        "maximumOutwardOvershoot": 2.2015646960524293,
+        "maximumInwardUnderfill": 97.09590434413667,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8819987959060807
+      },
+      "allWallRaysIncludingOccluded": {
+        "samples": 5000,
+        "hits": 4983,
+        "misses": 17,
+        "minimumSignedOffset": -97.09590434413667,
+        "maximumSignedOffset": 2.2015646960524293,
+        "meanSignedOffset": -3.909369455275141,
+        "rmsOffset": 6.717653401377432,
+        "p05SignedOffset": -11.316521130352484,
+        "medianSignedOffset": -2.418529086738559,
+        "p95SignedOffset": -0.23261996994052936,
+        "maximumOutwardOvershoot": 2.2015646960524293,
+        "maximumInwardUnderfill": 97.09590434413667,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8819987959060807
+      },
+      "sourceOccludedOrUnresolvedProbes": 0,
+      "perFaceTag": {
+        "3": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -90.19283278089779,
+          "maximumSignedOffset": -0.02963231443983716,
+          "meanSignedOffset": -4.07388540592437,
+          "rmsOffset": 6.491633005254325,
+          "p05SignedOffset": -11.948353914231106,
+          "medianSignedOffset": -2.740827290628715,
+          "p95SignedOffset": -0.33073930034828436,
+          "maximumOutwardOvershoot": 0.0,
+          "maximumInwardUnderfill": 90.19283278089779,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8997229916897508
+        },
+        "4": {
+          "samples": 693,
+          "hits": 680,
+          "misses": 13,
+          "minimumSignedOffset": -97.09590434413667,
+          "maximumSignedOffset": 2.004186524516413,
+          "meanSignedOffset": -4.006667996661827,
+          "rmsOffset": 8.883374898470644,
+          "p05SignedOffset": -10.386055187402832,
+          "medianSignedOffset": -1.9980485702412523,
+          "p95SignedOffset": 0.09905185649391512,
+          "maximumOutwardOvershoot": 2.004186524516413,
+          "maximumInwardUnderfill": 97.09590434413667,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8367647058823529
+        },
+        "5": {
+          "samples": 1807,
+          "hits": 1805,
+          "misses": 2,
+          "minimumSignedOffset": -65.37127715373768,
+          "maximumSignedOffset": 0.01105693159993848,
+          "meanSignedOffset": -3.849502739120738,
+          "rmsOffset": 5.678580192151841,
+          "p05SignedOffset": -11.249318246445668,
+          "medianSignedOffset": -2.6312795981943253,
+          "p95SignedOffset": -0.3208117775940593,
+          "maximumOutwardOvershoot": 0.01105693159993848,
+          "maximumInwardUnderfill": 65.37127715373768,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9041551246537397
+        },
+        "6": {
+          "samples": 693,
+          "hits": 693,
+          "misses": 0,
+          "minimumSignedOffset": -72.20673457237015,
+          "maximumSignedOffset": 2.2015646960524293,
+          "meanSignedOffset": -3.5413249005765692,
+          "rmsOffset": 7.300581531183115,
+          "p05SignedOffset": -9.637753920496309,
+          "medianSignedOffset": -1.7340011900322025,
+          "p95SignedOffset": 0.037608716468639614,
+          "maximumOutwardOvershoot": 2.2015646960524293,
+          "maximumInwardUnderfill": 72.20673457237015,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8225108225108226
+        }
+      },
+      "localEnvelopeWithinOneWidth": {
+        "samples": 4961,
+        "hits": 4961,
+        "misses": 0,
+        "minimumSignedOffset": -36.816281483305715,
+        "maximumSignedOffset": 2.2015646960524293,
+        "meanSignedOffset": -3.6655602696712117,
+        "rmsOffset": 5.340615471023549,
+        "p05SignedOffset": -10.840831502038327,
+        "medianSignedOffset": -2.4106410763798607,
+        "p95SignedOffset": -0.23251521320274549,
+        "maximumOutwardOvershoot": 2.2015646960524293,
+        "maximumInwardUnderfill": 36.816281483305715,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.8814755089699656
+      },
+      "distantHitOrMissingSamples": 39,
+      "cornerBisectorEnvelope": {
+        "samples": 288,
+        "hits": 288,
+        "misses": 0,
+        "minimumSignedOffset": -19.507331243098463,
+        "maximumSignedOffset": -4.127479576180235,
+        "meanSignedOffset": -9.01172334649223,
+        "rmsOffset": 9.533755783785574,
+        "p05SignedOffset": -14.856554900011346,
+        "medianSignedOffset": -8.305438467032317,
+        "p95SignedOffset": -5.08641708227151,
+        "maximumOutwardOvershoot": 0.0,
+        "maximumInwardUnderfill": 19.507331243098463,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 1.0
+      },
+      "nativeRingWallPlaneCrests": {
+        "samples": 8967,
+        "hits": 8967,
+        "misses": 0,
+        "minimumSignedOffset": -7.865012158511662,
+        "maximumSignedOffset": 3.140311913110375,
+        "meanSignedOffset": -0.3438672111420841,
+        "rmsOffset": 1.107825471093115,
+        "p05SignedOffset": -1.075221955100835,
+        "medianSignedOffset": -0.13475098729330845,
+        "p95SignedOffset": 0.2413968578597797,
+        "maximumOutwardOvershoot": 3.140311913110375,
+        "maximumInwardUnderfill": 7.865012158511662,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.1243537616797688
+      },
+      "cornerRingWallPlaneCrests": {
+        "samples": 488,
+        "hits": 488,
+        "misses": 0,
+        "minimumSignedOffset": -7.865012158511662,
+        "maximumSignedOffset": 3.140311913110375,
+        "meanSignedOffset": -3.433058595137207,
+        "rmsOffset": 4.445478763698827,
+        "p05SignedOffset": -7.16775725651198,
+        "medianSignedOffset": -4.227214596221745,
+        "p95SignedOffset": 1.5217586414089233,
+        "maximumOutwardOvershoot": 3.140311913110375,
+        "maximumInwardUnderfill": 7.865012158511662,
+        "weightedFractionBeyondDiagnosticHalfMillimeter": 0.9303278688524588
+      },
+      "ringCrestsPerFaceTag": {
+        "3": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.623190915557972,
+          "maximumSignedOffset": 0.5152580667364252,
+          "meanSignedOffset": -0.36986198239351636,
+          "rmsOffset": 1.1586267562430437,
+          "p05SignedOffset": -0.58649580200735,
+          "medianSignedOffset": -0.13367419851256554,
+          "p95SignedOffset": -0.026724347607355616,
+          "maximumOutwardOvershoot": 0.5152580667364252,
+          "maximumInwardUnderfill": 7.623190915557972,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.06248066811011443
+        },
+        "4": {
+          "samples": 1220,
+          "hits": 1220,
+          "misses": 0,
+          "minimumSignedOffset": -7.006604915235253,
+          "maximumSignedOffset": 2.8963054841675833,
+          "meanSignedOffset": -0.3860110052277526,
+          "rmsOffset": 1.0657464936208962,
+          "p05SignedOffset": -1.9092249568379243,
+          "medianSignedOffset": -0.19635259435540986,
+          "p95SignedOffset": 0.5855674679625225,
+          "maximumOutwardOvershoot": 2.8963054841675833,
+          "maximumInwardUnderfill": 7.006604915235253,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.3934426229508197
+        },
+        "5": {
+          "samples": 3233,
+          "hits": 3233,
+          "misses": 0,
+          "minimumSignedOffset": -7.865012158511662,
+          "maximumSignedOffset": 0.22643566054688669,
+          "meanSignedOffset": -0.3824404146987868,
+          "rmsOffset": 1.1899392519154035,
+          "p05SignedOffset": -0.592743720820676,
+          "medianSignedOffset": -0.13604223352167183,
+          "p95SignedOffset": -0.030332057719158645,
+          "maximumOutwardOvershoot": 0.22643566054688669,
+          "maximumInwardUnderfill": 7.865012158511662,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.0630992885864522
+        },
+        "6": {
+          "samples": 1281,
+          "hits": 1281,
+          "misses": 0,
+          "minimumSignedOffset": -5.131992386798632,
+          "maximumSignedOffset": 3.140311913110375,
+          "meanSignedOffset": -0.17261746615602597,
+          "rmsOffset": 0.6865292664125225,
+          "p05SignedOffset": -1.0555948737868164,
+          "medianSignedOffset": -0.08432586631172835,
+          "p95SignedOffset": 0.5257155683535503,
+          "maximumOutwardOvershoot": 3.140311913110375,
+          "maximumInwardUnderfill": 5.131992386798632,
+          "weightedFractionBeyondDiagnosticHalfMillimeter": 0.19125683060109294
+        }
+      },
+      "maximumNativeProfileTopTCPError": 0.0,
+      "extremeWallSamples": [
+        {
+          "position": [
+            621.2808362098339,
+            646.5804731061609,
+            145.28586426596917
+          ],
+          "faceTag": 4,
+          "signedOffset": -97.09590434413667
+        },
+        {
+          "position": [
+            615.3019491822988,
+            643.2242271219498,
+            113.55400149930304
+          ],
+          "faceTag": 4,
+          "signedOffset": -92.40486942965694
+        },
+        {
+          "position": [
+            107.34092869768904,
+            576.7359305943298,
+            405.04815994649755
+          ],
+          "faceTag": 3,
+          "signedOffset": -90.19283278089779
+        },
+        {
+          "position": [
+            595.689050005114,
+            646.1733103531124,
+            9.4631143392682
+          ],
+          "faceTag": 4,
+          "signedOffset": -81.87718091643839
+        },
+        {
+          "position": [
+            138.2375924784066,
+            567.5824943755788,
+            233.91930187592496
+          ],
+          "faceTag": 6,
+          "signedOffset": -72.20673457237015
+        },
+        {
+          "position": [
+            638.7121934741199,
+            727.7379465251861,
+            237.8033724921885
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            633.882639932915,
+            727.6786250828372,
+            212.16960878852296
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            631.4505655679661,
+            725.3530268425898,
+            199.2609167015741
+          ],
+          "faceTag": 4,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            537.8024555022645,
+            837.217084817145,
+            0.2505085087920489
+          ],
+          "faceTag": 5,
+          "signedOffset": null
+        },
+        {
+          "position": [
+            487.5369863591916,
+            851.9708635905433,
+            0.6339188266340257
+          ],
+          "faceTag": 5,
+          "signedOffset": null
+        }
+      ],
+      "rayOracleVerification": {
+        "bruteForceRays": 24,
+        "maximumHitDistanceDifference": 7.105427357601002e-14,
+        "hitStatusMismatches": 0,
+        "knownPlaneHitMiss": true,
+        "everyOriginOutsideWholeBeadBoundingBox": true,
+        "maximumActualStandOff": 100.0
+      },
+      "pairedVsBaseline": {
+        "available": true,
+        "baseline": "alice2\\build_bidirectional\\review\\actual-baseline-final-envelope.json",
+        "sameSourceProbes": true,
+        "pairedVisibleHits": 4983,
+        "changedHitStatus": 0,
+        "largestAbsoluteEnvelopeChange": 17.14446893729442,
+        "p95AbsoluteEnvelopeChange": 0.008291564247426206,
+        "meanSignedEnvelopeChange": 0.0034061351540370616,
+        "maximumIncreaseInAbsoluteSourceError": 0.06541156593655728,
+        "meanChangeInAbsoluteSourceError": -0.0033970710259416514
+      },
+      "sourceWinding": {
+        "signedVolume": 81720233.41550437,
+        "outwardNormalsFlipped": false,
+        "originalPolygonFaceTagsValidated": true
+      },
+      "generatedProbeArchive": "alice2\\build_bidirectional\\review\\actual-lagged-final-envelope.probes.npz",
+      "interpretation": [
+        "Positive offset is outward overshoot; negative is inward underfill.",
+        "Wall-ray results include bead scallops and intended seam/slot openings; no openings are silently masked.",
+        "Ring crest support is against the nearest matching-tag source triangle plane, not a complete-solid distance.",
+        "Input caps are excluded: hollow/infill and the unprinted substrate are not wall-envelope failures.",
+        "The 0.5 mm fraction is a descriptive diagnostic, not a user-specified acceptance tolerance.",
+        "Native loft quads use fan triangulation; finite wall/corner probes are not a continuous or Hausdorff certificate."
+      ],
+      "diagnosticSeconds": 15.60900340002263
+    }
+  },
+  "controlledAblation": {
+    "comparison": "Same uniformity+band objective, material guides, geometry guards and common controls; ablation drops off-diagonal temporal-control Newton blocks. This is not the legacy optimizer.",
+    "runs": [
+      {
+        "accepted": 12,
+        "afterMaxDeviation": 1.3737336920699956,
+        "afterRms": 0.9530860718113198,
+        "beforeRms": 1.125344589049732,
+        "coarse": true,
+        "crossBlocks": 28,
+        "degreesOfFreedom": 108,
+        "error": "",
+        "intervals": 64,
+        "iterations": 12,
+        "joint": false,
+        "layerControls": 9,
+        "linearizationMs": 48.275400000000005,
+        "milliseconds": 644.6821,
+        "solveMs": 183.82780000000002,
+        "status": "Physical bounds satisfied; target uniformity remains imperfect.",
+        "uniform": false,
+        "valid": true,
+        "validationMs": 339.7388999999999
+      },
+      {
+        "accepted": 1,
+        "afterMaxDeviation": 3.05175858379414e-05,
+        "afterRms": 1.3399802994174058e-05,
+        "beforeRms": 1.125344589049732,
+        "coarse": true,
+        "crossBlocks": 28,
+        "degreesOfFreedom": 108,
+        "error": "",
+        "intervals": 64,
+        "iterations": 1,
+        "joint": true,
+        "layerControls": 9,
+        "linearizationMs": 3.1751,
+        "milliseconds": 62.9577,
+        "solveMs": 9.7277,
+        "status": "Uniform target reached.",
+        "uniform": true,
+        "valid": true,
+        "validationMs": 41.49209999999999
+      },
+      {
+        "accepted": 12,
+        "afterMaxDeviation": 1.56292724609375,
+        "afterRms": 1.1059799773578178,
+        "beforeRms": 1.125344589049732,
+        "coarse": false,
+        "crossBlocks": 124,
+        "degreesOfFreedom": 756,
+        "error": "",
+        "intervals": 64,
+        "iterations": 12,
+        "joint": false,
+        "layerControls": 63,
+        "linearizationMs": 43.4419,
+        "milliseconds": 648.5855,
+        "solveMs": 188.74110000000002,
+        "status": "Physical bounds satisfied; target uniformity remains imperfect.",
+        "uniform": false,
+        "valid": true,
+        "validationMs": 367.47040000000004
+      },
+      {
+        "accepted": 1,
+        "afterMaxDeviation": 3.0517578125e-05,
+        "afterRms": 4.2641282600843424e-06,
+        "beforeRms": 1.125344589049732,
+        "coarse": false,
+        "crossBlocks": 124,
+        "degreesOfFreedom": 756,
+        "error": "",
+        "intervals": 64,
+        "iterations": 1,
+        "joint": true,
+        "layerControls": 63,
+        "linearizationMs": 2.7404,
+        "milliseconds": 61.3538,
+        "solveMs": 10.5378,
+        "status": "Uniform target reached.",
+        "uniform": true,
+        "valid": true,
+        "validationMs": 39.985299999999995
+      },
+      {
+        "accepted": 8,
+        "afterMaxDeviation": 1.5104833322927655,
+        "afterRms": 0.9896898657799658,
+        "beforeRms": 1.1260344157446889,
+        "coarse": true,
+        "crossBlocks": 28,
+        "degreesOfFreedom": 108,
+        "error": "",
+        "intervals": 128,
+        "iterations": 9,
+        "joint": false,
+        "layerControls": 9,
+        "linearizationMs": 63.6224,
+        "milliseconds": 1345.1456,
+        "solveMs": 306.48720000000003,
+        "status": "Unsupported first-hit material contact at section 13 guide 25.",
+        "uniform": false,
+        "valid": true,
+        "validationMs": 826.7765000000003
+      },
+      {
+        "accepted": 1,
+        "afterMaxDeviation": 6.103520229849835e-05,
+        "afterRms": 2.8035024835856565e-05,
+        "beforeRms": 1.1260344157446889,
+        "coarse": true,
+        "crossBlocks": 28,
+        "degreesOfFreedom": 108,
+        "error": "",
+        "intervals": 128,
+        "iterations": 1,
+        "joint": true,
+        "layerControls": 9,
+        "linearizationMs": 7.81,
+        "milliseconds": 144.2817,
+        "solveMs": 23.4088,
+        "status": "Uniform target reached.",
+        "uniform": true,
+        "valid": true,
+        "validationMs": 92.5669
+      },
+      {
+        "accepted": 12,
+        "afterMaxDeviation": 1.5738039016723633,
+        "afterRms": 1.1182024161973556,
+        "beforeRms": 1.1260344157446889,
+        "coarse": false,
+        "crossBlocks": 252,
+        "degreesOfFreedom": 1524,
+        "error": "",
+        "intervals": 128,
+        "iterations": 12,
+        "joint": false,
+        "layerControls": 127,
+        "linearizationMs": 76.1587,
+        "milliseconds": 1278.6668,
+        "solveMs": 438.6341,
+        "status": "Physical bounds satisfied; target uniformity remains imperfect.",
+        "uniform": false,
+        "valid": true,
+        "validationMs": 667.5808
+      },
+      {
+        "accepted": 1,
+        "afterMaxDeviation": 6.103515625e-05,
+        "afterRms": 1.0474631876967069e-05,
+        "beforeRms": 1.1260344157446889,
+        "coarse": false,
+        "crossBlocks": 252,
+        "degreesOfFreedom": 1524,
+        "error": "",
+        "intervals": 128,
+        "iterations": 1,
+        "joint": true,
+        "layerControls": 127,
+        "linearizationMs": 5.4969,
+        "milliseconds": 153.5327,
+        "solveMs": 33.1217,
+        "status": "Uniform target reached.",
+        "uniform": true,
+        "valid": true,
+        "validationMs": 90.6319
+      }
+    ],
+    "threads": 20
+  }
+}

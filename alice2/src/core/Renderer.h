@@ -114,7 +114,7 @@ namespace alice2 {
 
         // Text rendering
         void drawText(const std::string& text, const Vec3& position, float size = 1.0f);    // 3D billboard text with screen-space sizing
-        void drawString(const std::string& text, float x, float y);                         // 2D screen overlay text
+        void drawString(const std::string& text, float x, float y, float scale = 1.0f);    // 2D screen overlay text
 
         // 2D screen space drawing (coordinates in pixels)
         void draw2dPoint(const Vec2& position);                                                 // 2D point with current color/size
@@ -164,7 +164,7 @@ namespace alice2 {
 
         // SVG/gl2ps text export
         void drawTextVectorExport(const std::string& text, const Vec3& position, float size);
-        void drawStringVectorExport(const std::string& text, float x, float y);
+        void drawStringVectorExport(const std::string& text, float x, float y, float scale);
     };
 
 } // namespace alice2

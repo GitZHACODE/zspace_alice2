@@ -1,0 +1,127 @@
+{
+  "recordedUtc": "2026-10-30T13:10:27.489039+00:00",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "input": {
+    "path": "\\\\zaha-hadid.com\\Data\\Projects\\4163_Carbcomn\\4163_Codex\\shared-assets\\slicer_inputs\\example_facetags_3-6.usda",
+    "sha256": "c33e98dbf1e0753eae1c3cfdc4e1fa8cb5ea3985ee947f03f8187510122b5603"
+  },
+  "repositories": {
+    "alice2": {
+      "path": "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2",
+      "head": "32399a473c86acd50c4d418549f0253e57f6d98f",
+      "trackedDiffSha256": "d34cd69d47f922828de7aa21c8ba6dbb4758d6a8665d8630ab01ebe8e459f573",
+      "trackedStatus": [
+        " M agents/plan.md",
+        " M alice2/CMakeLists.txt",
+        " M alice2/include/zspace/zSlicerViewValidation.h",
+        " M alice2/include/zspace/zSlicingSettings.h",
+        " M alice2/userSrc/zspace/sketch_harmonic_slicer_test.cpp",
+        " M alice2/verification/slicing_smoke.cpp"
+      ]
+    },
+    "toolsets": {
+      "path": "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing",
+      "head": "c74cb29fb438e97b9fe2c9fa83dc0c14cb45c8ab",
+      "trackedDiffSha256": "7742bc6b3a0ae59227efd6bdfbff9155bf09b5d0310dffaccd7d8d6a84572f73",
+      "trackedStatus": [
+        " M CMakeLists.txt",
+        " M cmake/SlicingSources.cmake",
+        " M include/zspace/zToolsets/fabrication/slicing/utils/IsoRelaxation.h",
+        " M include/zspace/zToolsets/fabrication/slicing/utils/Utils.h",
+        " M include/zspace/zToolsets/fabrication/slicing/zSlicer/HarmonicSlicer.h",
+        " M include/zspace/zToolsets/fabrication/slicing/zTsSlicing.h",
+        " M python/toolsets/zTs3DP/src/bind_types.cpp",
+        " M src/zToolsets/fabrication/slicing/utils/Field.cpp",
+        " M src/zToolsets/fabrication/slicing/zSlicer/harmonic/Contour.cpp",
+        " M src/zToolsets/fabrication/slicing/zSlicer/harmonic/Field.cpp",
+        " M src/zToolsets/fabrication/slicing/zSlicer/harmonic/PostProcess.cpp",
+        " M src/zToolsets/fabrication/slicing/zSlicer/harmonic/Relax.cpp",
+        " M src/zToolsets/fabrication/slicing/zSlicer/harmonic/Relaxation.cpp",
+        " M src/zToolsets/fabrication/slicing/zTsSlicing.cpp",
+        " M tests/smoke/zspace_toolsets_iso_relaxation.cpp",
+        " M tests/smoke/zspace_toolsets_slicing.cpp",
+        " M wasm/slicing/zspace_slicing_bridge.cpp"
+      ]
+    },
+    "core": {
+      "path": "C:\\Users\\Wo.Lin\\source\\repos\\zspace_core",
+      "head": "e52676cf28995e928bab0f411c2989139d720c33",
+      "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "trackedStatus": []
+    }
+  },
+  "files": {
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\include\\zspace\\zBidirectionalExperiment.h": {
+      "sha256": "ff1c6dc8a690ed84d14b10bc1ecce95500f3a890efb8a2968ac8a806ec1bd1cf",
+      "bytes": 5147
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\bidirectional_review.cpp": {
+      "sha256": "4668e22ed0194785738fdd7378b03f7faf94304a5b50ea263cd4f2a986e67f89",
+      "bytes": 15521
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\bidirectional_ray_review.h": {
+      "sha256": "8e24e360a21e99f9a8598268fbfb475907711c193eafa470c02c297cde40fcae",
+      "bytes": 2474
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\bidirectional_independent_audit.py": {
+      "sha256": "d0914abf4ce4e2f78fd082733ac1f5607ce3cdf3b9f11151414439f9bb64c646",
+      "bytes": 12317
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\bidirectional_printmesh_review.cpp": {
+      "sha256": "6d6907735f665a293efca5ca198642aff5c1f4b0ff732f38da1a9e146364bd6a",
+      "bytes": 3141
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\bidirectional_envelope_audit.py": {
+      "sha256": "c5c059021ab3769e108e428de841c85115343c1ddc0af60a7a9a8fe8bd2e798b",
+      "bytes": 19662
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\verification\\run_bidirectional_review.ps1": {
+      "sha256": "852faf639243c90e674032d99f1bc6a14c04b26a0b42de4741b0c77502cb4a6e",
+      "bytes": 2945
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing\\include\\zspace\\zToolsets\\fabrication\\slicing\\utils\\BidirectionalLayerOptimizer.h": {
+      "sha256": "af4523ed23148e06754c13ba069521f847ee35da1285b7af817ca51536d91127",
+      "bytes": 3614
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing\\src\\zToolsets\\fabrication\\slicing\\zSlicer\\bidirectional\\BidirectionalLayerOptimizer.cpp": {
+      "sha256": "3f41a2a6c7dfcb53f8e8a00ff2f27ed463714ed69e74895bf9f441e10b98febe",
+      "bytes": 41213
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing\\src\\zToolsets\\fabrication\\slicing\\zSlicer\\harmonic\\Relax.cpp": {
+      "sha256": "a84d60a12cfcc2994d40a58e2ff108b1949fb601fc97cb052f54eca8c39de899",
+      "bytes": 13818
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing\\tests\\smoke\\zspace_toolsets_bidirectional.cpp": {
+      "sha256": "88c06d8360419079ba71688f83233a2008b817e0234522218b0121232240cbd3",
+      "bytes": 16053
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_toolsets\\build\\worktrees\\task-008-print-path-post-processing\\tests\\smoke\\zspace_toolsets_bidirectional_benchmark.cpp": {
+      "sha256": "0cea0ae37430329d789b8c44b6f60db3d128b6a5f11c76d18956c109312f8186",
+      "bytes": 2706
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\alice2.exe": {
+      "sha256": "51c0fbe108ec525ba0488f88e87b3e113a8a256f18a69293b827d188ab6f1a9b",
+      "bytes": 788480
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\alice2_bidirectional_review.exe": {
+      "sha256": "fa71e18e6ee994da3e8599aaec1b3540f77935ae59dbb8e19d5caa55fa797de9",
+      "bytes": 242688
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\alice2_bidirectional_printmesh_review.exe": {
+      "sha256": "06bbbaca043e0a1f3909e8ffc9502aec7819b1a193377b5929c523decd41dc9e",
+      "bytes": 152576
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\zspace_toolsets_bidirectional_benchmark.exe": {
+      "sha256": "1f74d349212aaaa969f32372ef81c65c25464a57fecdbefb3b319ff2847789af",
+      "bytes": 112640
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\zSpace_Toolsets.dll": {
+      "sha256": "e65424b4095d774544e4a3bf50db005e544b7bed94b86d0d1cc906d7d493adbb",
+      "bytes": 3074560
+    },
+    "C:\\Users\\Wo.Lin\\source\\repos\\zspace_alice2\\alice2\\build_bidirectional\\bin\\Release\\zSpace_Core.dll": {
+      "sha256": "76a8d82b8b4bdf5947f9c0355437d994ad97210b8dc86377f3a207649eb3861d",
+      "bytes": 548352
+    }
+  }
+}

@@ -2,9 +2,12 @@ cmake_minimum_required(VERSION 3.21)
 
 project(alice2 VERSION 3.0.0 LANGUAGES C CXX)
 
+option(ALICE2_BATCH_PATTERN_SKETCH "Build the native stereotomy batch sketch" OFF)
+option(ALICE2_FRAMEWORK_ARCH_SKETCH "Build Alice2 with the Framework Arch sketch" OFF)
+set(ALICE2_STEREOTOMY_FRAMEWORK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../zspace_toolsets" CACHE PATH "Toolsets checkout containing native stereotomy framework")
 option(ALICE2_ENABLE_CUDA "Enable CUDA build of alice2" OFF)
-option(ALICE2_WITH_TS3DP_USD "Enable native OpenUSD slicer input/export" ON)
 option(ALICE2_WITH_ZSPACE_CORE "Enable zSpace integration" ON)
+option(ALICE2_WITH_TS3DP_USD "Enable native OpenUSD slicer input/export" ON)
 option(ALICE2_USE_ZSPACE_SOURCE "Build zSpace from a local source checkout" ON)
 set(ZSPACE_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../zspace_core" CACHE PATH "Path to local zspace_core checkout")
 set(ZSPACE_TOOLSETS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../zspace_toolsets" CACHE PATH "Path to local zspace_toolsets")
@@ -14,6 +17,12 @@ set_property(CACHE ALICE2_BUILD_MODE PROPERTY STRINGS default test)
 set(ALICE2_USING_TEST_MODE OFF)
 if(ALICE2_BUILD_MODE STREQUAL "test")
     set(ALICE2_USING_TEST_MODE ON)
+endif()
+
+if(ALICE2_FRAMEWORK_ARCH_SKETCH AND
+   (NOT ALICE2_WITH_ZSPACE_CORE OR ZSPACE_TOOLSETS_SLICING_ONLY OR
+    ALICE2_BATCH_PATTERN_SKETCH OR ALICE2_USING_TEST_MODE))
+    message(FATAL_ERROR "The Framework Arch sketch requires the full zSpace Toolsets build and its own sketch mode")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -51,7 +60,9 @@ if(ALICE2_WITH_ZSPACE_CORE)
         set(ZSPACE_BUILD_SHARED ON CACHE BOOL "Build zSpace DLLs" FORCE)
         set(ZSPACE_WITH_OPENGL OFF CACHE BOOL "Disable zSpace display OpenGL for alice2 integration" FORCE)
 
-        set(ZSPACE_IO_WITH_OPENUSD ${ALICE2_WITH_TS3DP_USD} CACHE BOOL "Enable native Core USD IO" FORCE)
+        if(NOT ALICE2_BATCH_PATTERN_SKETCH)
+            set(ZSPACE_IO_WITH_OPENUSD ${ALICE2_WITH_TS3DP_USD} CACHE BOOL "Enable native Core USD IO" FORCE)
+        endif()
         add_subdirectory("${ZSPACE_CORE_DIR}" "${CMAKE_BINARY_DIR}/zspace_core_build")
 
         set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -264,6 +275,10 @@ endif()
 file(GLOB_RECURSE ALICE2_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
+if(ALICE2_FRAMEWORK_ARCH_SKETCH)
+    # The field preview depends on the slicer-specific Toolsets checkout.
+    list(FILTER ALICE2_CORE_SOURCES EXCLUDE REGEX "/zspace/zSlicerFieldPreview[.]cpp$")
+endif()
 set(ALICE2_SOURCES ${ALICE2_CORE_SOURCES})
 list(APPEND ALICE2_SOURCES ${GL2PS_SOURCE})
 
@@ -272,6 +287,18 @@ if(ALICE2_USING_TEST_MODE)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
     )
     list(APPEND ALICE2_SOURCES ${ALICE2_TEST_SOURCES})
+elseif(ALICE2_FRAMEWORK_ARCH_SKETCH)
+    list(APPEND ALICE2_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/sketch_framework_arch.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/framework/FrameworkPrintabilityReport.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/framework/FrameworkPrintabilityPdf.cpp"
+    )
+elseif(ALICE2_BATCH_PATTERN_SKETCH)
+    list(APPEND ALICE2_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/sketch_stereotomy_batch_pattern.cpp"
+        "${ALICE2_STEREOTOMY_FRAMEWORK_DIR}/src/zToolsets/fabrication/stereotomy/BatchPipeline.cpp"
+        "${ALICE2_STEREOTOMY_FRAMEWORK_DIR}/src/zToolsets/fabrication/slicing/pattern/Pattern.cpp"
+    )
 else()
     file(GLOB_RECURSE POTENTIAL_USER_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/*.cpp"
@@ -337,6 +364,16 @@ group_sources_by_folder("Source Files" "${ALICE2_SOURCES}")
 group_sources_by_folder("Header Files" "${ALICE2_HEADERS}")
 
 add_executable(alice2 ${ALICE2_SOURCES} ${ALICE2_HEADERS})
+if(ALICE2_BATCH_PATTERN_SKETCH)
+    target_compile_definitions(alice2 PRIVATE ALICE2_BATCH_PATTERN_SKETCH ZSPACE_PATTERN_STATIC ZSPACE_STEREOTOMY_STATIC)
+    # Keep the selected slicer checkout first; the framework may live separately.
+    target_include_directories(alice2 PRIVATE
+        "${ZSPACE_TOOLSETS_DIR}/include"
+        "${ALICE2_STEREOTOMY_FRAMEWORK_DIR}/include"
+    )
+    target_link_libraries(alice2 PRIVATE comdlg32)
+    zspace_link_openusd(alice2)
+endif()
 
 target_precompile_headers(alice2 PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/core/pch.h>")
 
@@ -347,13 +384,13 @@ else()
 endif()
 
 
-target_link_libraries(alice2
+target_link_libraries(alice2 PRIVATE
     ${OPENGL_LIBRARIES}
     ${GLEW_LIBRARIES}
     ${GLFW_LIBRARIES}
 )
 if(ALICE2_WITH_ZSPACE_CORE)
-    target_link_libraries(alice2
+    target_link_libraries(alice2 PRIVATE
         zspace::core
         zspace::interface
         zspace::io
@@ -362,13 +399,13 @@ if(ALICE2_WITH_ZSPACE_CORE)
     target_compile_definitions(alice2 PRIVATE ALICE2_WITH_ZSPACE_CORE=1)
 endif()
 if(ALICE2_ENABLE_CUDA)
-    target_link_libraries(alice2 CUDA::cublas CUDA::cudart)
+    target_link_libraries(alice2 PRIVATE CUDA::cublas CUDA::cudart)
 endif()
 
 
 
 if(WIN32)
-    target_link_libraries(alice2 user32 gdi32 shell32)
+    target_link_libraries(alice2 PRIVATE user32 gdi32 shell32)
 endif()
 
 add_custom_command(TARGET alice2 POST_BUILD
@@ -383,7 +420,7 @@ endif()
 
 find_package(OpenMP)
 if(OpenMP_CXX_FOUND)
-    target_link_libraries(alice2 OpenMP::OpenMP_CXX)
+    target_link_libraries(alice2 PRIVATE OpenMP::OpenMP_CXX)
 endif()
 
 if(MSVC)
@@ -549,22 +586,17 @@ if(ALICE2_BUILD_SLICING_TESTS)
     # Both executables share one runtime directory; deploy dependencies once.
     add_dependencies(alice2_slicing_smoke alice2)
     foreach(case block-topology block-harmonic block-metres-topology block-metres-harmonic legacy-mm-topology)
+        if(case MATCHES "harmonic$")
+            set(mode harmonic)
+        else()
+            set(mode topology)
+        endif()
         if(case MATCHES "^block-metres-")
             set(fixture block-metres)
-            if(case MATCHES "harmonic$")
-                set(mode harmonic)
-            else()
-                set(mode topology)
-            endif()
-        elseif(case STREQUAL "block-harmonic")
-            set(fixture block)
-            set(mode harmonic)
         elseif(case STREQUAL "legacy-mm-topology")
             set(fixture legacy-mm)
-            set(mode topology)
         else()
             set(fixture block)
-            set(mode topology)
         endif()
         add_test(NAME alice2.slicing.${case} COMMAND alice2_slicing_smoke
             "${CMAKE_CURRENT_SOURCE_DIR}/verification/fixtures/slicing-${fixture}.usda"

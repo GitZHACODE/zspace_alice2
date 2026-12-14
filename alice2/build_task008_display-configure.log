@@ -1,0 +1,39 @@
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+-- The C compiler identification is MSVC 19.44.35229.0
+-- The CXX compiler identification is MSVC 19.44.35229.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/2022/Professional/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/2022/Professional/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- zspace_toolsets: using existing zSpace targets from parent project
+-- Found OpenMP_CXX: -openmp (found version "2.0")
+-- Found OpenMP: TRUE (found version "2.0") found components: CXX
+-- zspace_toolsets Configuration Summary:
+--   Build type: Release
+--   zSpace source mode: ON
+--   zSpace core dir: C:/Users/Wo.Lin/source/repos/zspace_core
+-- Found OpenGL: opengl32
+-- Found OpenMP_C: -openmp (found version "2.0")
+-- Found OpenMP: TRUE (found version "2.0")
+-- alice2 Configuration Summary:
+--   Build mode: default
+--   Build type: Release
+--   C++ standard: 20
+--   CUDA enabled: OFF
+--   zspace_core enabled: ON
+--   zSpace mode: source (C:/Users/Wo.Lin/source/repos/zspace_core)
+--   OpenGL: opengl32;glu32
+--   GLEW: C:/Users/Wo.Lin/source/repos/zspace_alice2/alice2/depends/glew/lib/glew32.lib
+--   GLFW: C:/Users/Wo.Lin/source/repos/zspace_alice2/alice2/depends/glfw/lib/glfw3.lib (precompiled)
+--   Eigen: C:/Users/Wo.Lin/source/repos/zspace_alice2/alice2/depends/eigen (header-only)
+--   nlohmann/json: C:/Users/Wo.Lin/source/repos/zspace_core/third_party/depends (header-only)
+--   gl2ps: C:/Users/Wo.Lin/source/repos/zspace_alice2/alice2/depends/gl2ps-1.4.2 (SVG export)
+-- Configuring done (12.5s)
+-- Generating done (0.9s)
+-- Build files have been written to: C:/Users/Wo.Lin/source/repos/zspace_alice2/alice2/build_task008_display

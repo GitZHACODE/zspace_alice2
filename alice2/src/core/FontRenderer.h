@@ -42,7 +42,7 @@ namespace alice2 {
 
         // 2D screen overlay text rendering
         void drawString(const std::string& text, float x, float y, 
-                       const Color& color = Color(1.0f, 1.0f, 1.0f, 1.0f));
+                       const Color& color = Color(1.0f, 1.0f, 1.0f, 1.0f), float scale = 1.0f);
 
         // 3D world space text rendering (billboard with screen-space sizing)
         void drawText(const std::string& text, const Vec3& position,

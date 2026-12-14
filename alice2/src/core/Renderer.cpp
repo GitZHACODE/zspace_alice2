@@ -474,9 +474,9 @@ namespace alice2 {
 
 
 
-    void Renderer::drawString(const std::string& text, float x, float y) {
+    void Renderer::drawString(const std::string& text, float x, float y, float scale) {
         if (m_vectorExportMode) {
-            drawStringVectorExport(text, x, y);
+            drawStringVectorExport(text, x, y, scale);
             return;
         }
 
@@ -484,7 +484,7 @@ namespace alice2 {
             return;
         }
 
-        m_fontRenderer->drawString(text, x, y, m_currentColor);
+        m_fontRenderer->drawString(text, x, y, m_currentColor, scale);
     }
 
     void Renderer::drawTextVectorExport(const std::string& text, const Vec3& position, float size) {
@@ -497,12 +497,12 @@ namespace alice2 {
         gl2psTextOptColor(text.c_str(), "Helvetica", fontSize, GL2PS_TEXT_C, 0.0f, rgba);
     }
 
-    void Renderer::drawStringVectorExport(const std::string& text, float x, float y) {
+    void Renderer::drawStringVectorExport(const std::string& text, float x, float y, float scale) {
         if (text.empty()) return;
 
         GL2PSrgba rgba = {m_currentColor.r, m_currentColor.g, m_currentColor.b, m_currentColor.a};
-        constexpr GLshort fontSize = 12;
-        constexpr float lineHeight = 18.0f;
+        const GLshort fontSize = static_cast<GLshort>(std::max(1.0f, 12.0f * scale));
+        const float lineHeight = 18.0f * scale;
 
         glMatrixMode(GL_PROJECTION);
         glPushMatrix();
