@@ -291,6 +291,12 @@ else()
         list(APPEND ALICE2_USER_SOURCES
             "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/slicer/SlicerDisplay.cpp")
     endif()
+    option(ALICE2_PARTIAL_LAYER "Build the V3 partial-layer sketch instead of the standard slicer" OFF)
+    if(ALICE2_PARTIAL_LAYER)
+        set(ALICE2_USER_SOURCES
+            "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/partial/StackedBlockSketch.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/userSrc/zspace/slicer/SlicerDisplay.cpp")
+    endif()
     list(APPEND ALICE2_SOURCES ${ALICE2_USER_SOURCES})
 endif()
 
