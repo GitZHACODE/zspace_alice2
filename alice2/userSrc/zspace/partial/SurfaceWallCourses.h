@@ -105,7 +105,32 @@ struct Section {
             return !(lo.array()>n.flat.hi.array()).any() && !(hi.array()<n.flat.lo.array()).any();
         },visit);
     }
-    Section(zObjMesh& mesh, const zObjMesh& flat, const Rings& columns) {
+    std::vector<int> loopIds;
+    std::vector<double> loopArc,featureArc;
+
+    void sampleRim(const std::vector<size_t>& anchors,size_t n,Line& world,const Eigen::Matrix3d& axes,const Point& origin){
+        const double length=loopArc.back();
+        auto mod=[&](double t){return t-length*std::floor(t/length);};
+        double travel=0; size_t m=anchors.size();
+        for(size_t j=0;j<m;j++)travel+=mod(featureArc[(j+1)%m]-featureArc[j]);
+        int sign=travel<1.5*length?1:-1;
+        if(std::abs((sign>0?travel:m*length-travel)-length)>1.e-4)throw std::runtime_error("Feature order switched");
+        rim.clear();
+        for(size_t j=0;j<m;j++){
+            auto span=mod(sign*(featureArc[(j+1)%m]-featureArc[j]));
+            size_t samples=(j+1<m?anchors[j+1]:n)-anchors[j];
+            if(span<1.e-5)throw std::runtime_error("Feature collapse");
+            for(size_t k=0;k<samples;k++){
+                double t=mod(featureArc[j]+sign*span*double(k)/samples);
+                size_t b=std::min(loopArc.size()-1,size_t(std::upper_bound(loopArc.begin(),loopArc.end(),t)-loopArc.begin()));
+                int u=loopIds[b-1],v=loopIds[b];
+                double f=(t-loopArc[b-1])/(loopArc[b]-loopArc[b-1]);
+                world.push_back(axes*blend(xyz[u],xyz[v],f)+origin);
+                rim.push_back(blend(uv[u],uv[v],f));
+            }
+        }
+    }
+    Section(zObjMesh& mesh, const zObjMesh& flat, const Rings& columns,bool ordered=false) {
         zPointArray p,q;zIntArray ids,counts;
         zFnMesh fn(mesh);fn.getVertexPositions(p);fn.getPolygonData(ids,counts);
         zFnMesh(const_cast<zObjMesh&>(flat)).getVertexPositions(q);
@@ -141,7 +166,26 @@ struct Section {
             const auto [a,b]=e;
             boundary.push_back({a,b,xyz[a].cwiseMin(xyz[b]),xyz[a].cwiseMax(xyz[b])});
         }
+        std::map<std::pair<int,int>,std::pair<double,double>> param;
+        if(ordered){
+            std::map<int,std::vector<int>> adj;
+            for(const auto& e:boundary){adj[e.a].push_back(e.b);adj[e.b].push_back(e.a);}
+            if(adj.empty())throw std::runtime_error("No section boundary");
+            int prev=-1,cur=adj.begin()->first;
+            loopArc.push_back(0.);loopIds.push_back(cur);
+            do{
+                const auto& list=adj.at(cur);
+                if(list.size()!=2||loopIds.size()>boundary.size())throw std::runtime_error("Invalid section degree");
+                int next=list[0]==prev?list[1]:list[0];
+                double t=loopArc.back(),u=t+(xyz[next]-xyz[cur]).norm();
+                if(!(u>t))throw std::runtime_error("Collapsed section edge");
+                param[{cur,next}]={t,u};param[{next,cur}]={u,t};
+                loopArc.push_back(u);loopIds.push_back(next);prev=cur;cur=next;
+            }while(cur!=loopIds.front());
+            if(loopIds.size()!=boundary.size()+1)throw std::runtime_error("Multiple section boundaries");
+        }
         for(const auto& col:columns){
+            double hit=0;
             double best=std::numeric_limits<double>::infinity();
             Point station=Point::Zero();
             Point low=col.front(),high=low;
@@ -164,7 +208,10 @@ struct Section {
                         t=std::clamp(t,0.,1.);
                         const Point q=r+t*d;
                         const double d2=(q-v*std::clamp(v.dot(q)/vv,0.,1.)).squaredNorm();
-                        if(d2<best){best=d2;station=blend(uv[a],uv[b],t);}
+                        if(d2<best){
+                            best=d2;station=blend(uv[a],uv[b],t);
+                            if(ordered){auto limits=param.at({a,b});hit=std::lerp(limits.first,limits.second,t);}
+                        }
                     };
                     consider(-r.dot(d)/dd);
                     consider((v-r).dot(d)/dd);
@@ -176,6 +223,7 @@ struct Section {
             for(const auto& other:columns)if(&other!=&col)
                 span=std::min({span,(col.front()-other.front()).norm(),(col.back()-other.back()).norm()});
             if(std::sqrt(best)>0.1*span)throw std::runtime_error("Missing section rail, deviation "+std::to_string(std::sqrt(best)));
+            if(ordered)featureArc.push_back(hit);
             rim.push_back(station);
         }
     }

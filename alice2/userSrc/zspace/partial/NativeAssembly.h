@@ -4,8 +4,12 @@ namespace api=zSpace::assembly;
 using Clock=std::chrono::steady_clock;
 inline double elapsed(Clock::time_point t){return std::chrono::duration<double>(Clock::now()-t).count();}
 void registerNative(api::Part& p,api::Lane& l,bool outer,const api::Settings& cfg){
-    Rings columns;
-    for(size_t k=0;k<p.blue.size();k++)columns.push_back({p.local(p.source.front()[k]),p.local(p.source.back()[k])});
+    bedTransition::BedReference bed;
+    // Only the lower outline and a print direction are needed, even for
+    // independently sampled cap rings with no vertex correspondence.
+    for(const auto& point:p.slices.front().rim)bed.rim.push_back(p.local(point));
+    for(const auto& point:p.slices.back().rim)bed.up+=p.local(point)/double(p.slices.back().rim.size());
+    for(const auto& point:bed.rim)bed.up-=point/double(bed.rim.size());
     std::vector<Move> moves(l.rows.size());
     std::vector<ti::Plan> plans(moves.size());
     for(size_t r=0;r<moves.size();r++){
@@ -28,7 +32,7 @@ void registerNative(api::Part& p,api::Lane& l,bool outer,const api::Settings& cf
             offset+=s.knots.back().arc;
         }
     }
-    finalizeLanes(moves,plans,columns,p.key.second,p.partial?l.anchors[p.layout.web]:0,cfg.pitch,p.balanceHeight?3.:1.);
+    finalizeLanes(moves,plans,bed,p.key.second,p.partial?l.anchors[p.layout.web]:0,cfg.pitch,p.balanceHeight?3.:1.);
     for(size_t r=0;r<moves.size();r++){
         auto& v=moves[r].targets;
         for(size_t j=0;j+1<v.size();j++){
@@ -102,9 +106,19 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     static std::mutex lock;
     std::lock_guard<std::mutex> guard(lock);
     static std::map<std::string,api::Job> cache;
+    // A shared source takes precedence over historical method-specific snapshots.
+    auto source=[&](int id){
+        auto relative=std::filesystem::path(blockName(id))/"input.usda";
+        auto base=root/"solver";
+        if(std::filesystem::exists(base/relative))return base/relative;
+        if(std::filesystem::exists(base/"Topology"/relative))return base/"Topology"/relative;
+        return base/method/relative;
+    };
     std::string signature=root.string()+method+data.dump();
-    for(int i=0;i<27;i++){
-        auto src=root/"solver"/method/blockName(i)/"input.usda";
+    for(auto& block:data.at("parts")){
+        int i=block.at("id");
+        auto src=source(i);
+        signature+=src.string();
         signature+=":"+std::to_string(std::filesystem::last_write_time(src).time_since_epoch().count());
     }
     if(!cache.count(signature)&&cache.size()>=2)cache.clear();
@@ -116,14 +130,14 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     job.settings={s.at("pitch"),s.at("width"),s.at("cell"),s.at("sample"),s.at("inner"),s.at("amplitude"),s.at("offset")};
     job.settings.stagger=s.value("stagger",5.);
     if(!(job.settings.stagger>=0))throw std::invalid_argument("Negative bracing stagger");
-    for(auto& part:data.at("parts"))job.parts.push_back(api::readPart(part));
+    for(auto& part:data.at("parts"))job.parts.push_back(api::readPart(part,method=="Harmonic"));
     if(method=="Harmonic"){
-        for(int id:s.value("harmonicHeightBlocks",std::vector<int>{})){
-            auto& body=job.get({id,0});
-            if(body.partial)throw std::invalid_argument("Height balancing excludes partial-layer blocks");
-            body.balanceHeight=true;
-            if(body.brace)job.get({id,1}).balanceHeight=true;
-        }
+        job.settings.flowRadius=s.value("flowRadius",22.);
+        job.settings.flowWeight=s.value("flowWeight",.85);
+        const auto selected=s.value("harmonicHeightBlocks",std::vector<int>{});
+        for(auto& part:job.parts)
+            part.balanceHeight=!s.contains("harmonicHeightBlocks")||
+                std::find(selected.begin(),selected.end(),part.key.first)!=selected.end();
     }
     for(auto& j:data.at("joints"))job.joints.push_back({j.at(0).get<api::End>(),j.at(1).get<api::End>(),j.at(2).get<bool>()});
     }
@@ -132,9 +146,12 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     auto worker=[&](){
         for(size_t k=next++;k<job.parts.size();k=next++){
             auto& p=job.parts[k];
-            auto src=root/"solver"/method/blockName(p.key.first)/"input.usda";
+            auto src=source(p.key.first);
             auto t=Clock::now();
-            solve(src,{},p.key.second,method,&p,job.settings);
+            try {solve(src,{},p.key.second,method,&p,job.settings);}
+            catch(const std::exception& ex){
+                throw std::runtime_error(blockName(p.key.first)+(p.key.second?" extension ":" body ")+ex.what());
+            }
             p.timing.solve=elapsed(t);
         }
     };
@@ -145,10 +162,10 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     }
     double solving=elapsed(start);
     std::ofstream stats(dest/"section_times.csv");
-    stats<<"block,extension,total_s,charts_wall_s,unroll_thread_s,field_thread_s,map_thread_s,cached\n";
+    stats<<"block,extension,total_s,charts_wall_s,unroll_thread_s,field_thread_s,map_thread_s,cached,streamline_s,seeds,failures,area_coverage,length02,length98\n";
     for(const auto& part:job.parts){
         auto t=part.timing;
-        stats<<part.key.first<<","<<part.key.second<<","<<t.solve<<","<<t.charts<<","<<t.unroll<<","<<t.field<<","<<t.mapping<<","<<ready<<"\n";
+        stats<<part.key.first<<","<<part.key.second<<","<<t.solve<<","<<t.charts<<","<<t.unroll<<","<<t.field<<","<<t.mapping<<","<<ready<<","<<t.flow<<","<<t.seeds<<","<<t.failed<<","<<t.coverage<<","<<t.shortLength<<","<<t.longLength<<"\n";
     }
     api::Export usd{dest};
     api::Contacts contacts;
