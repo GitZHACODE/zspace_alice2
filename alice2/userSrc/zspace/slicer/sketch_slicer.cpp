@@ -14,11 +14,7 @@
 #include <alice2.h>
 #include <sketches/SketchRegistry.h>
 
-// End-to-end functional test for the HarmonicSlicer port
-// (zspace_toolsets/include/zspace/zToolsets/fabrication/slicing/zSlicer/HarmonicSlicer.h).
-// Loads a USD input and runs the two-method comparison pipeline on it
-// (Methods 1-2 + cross-method metrics), not just a compile/link probe.
-
+// All three modes share USD import, PrintSyn processing and export.
 #include <cctype>
 #include <stdexcept>
 
@@ -72,11 +68,11 @@ inline bool openFileDialog(const char *filter, const char *title,
 class SlicerSketch : public ISketch {
 public:
   std::string getName() const override {
-    return "Slicer End-to-End Test (Harmonic | Topology)";
+    return "Slicer End-to-End Test (Harmonic | Topology | Heat)";
   }
   std::string getDescription() const override {
-    return "Loads a tagged USD mesh and runs the HarmonicSlicer or "
-           "TopologySlicer pipeline, then extracts paths and maps them "
+    return "Loads a tagged USD mesh and runs the Harmonic, Heat or "
+           "Topology pipeline, then extracts paths and maps them "
            "directly to 3D.";
   }
   std::string getAuthor() const override { return "alice2 + zspace_toolsets"; }
@@ -97,9 +93,9 @@ public:
       importUSD();
     }
     if (state.slicerChoice != state.lastSlicerChoice) {
-      state.lastSlicerChoice = state.slicerChoice;
-      state.displayMode = 0;
-      if (state.inputLoaded && state.slicerChoice != kSlicerNone)
+      if (state.activateChoice())
+        logOk("Slicer", std::string("Restored cached ") + state.activeSlicer()->getStatus());
+      else if (state.inputLoaded && state.slicerChoice != kSlicerNone)
         runSelectedSlicer();
     }
     if (state.exportAction == 0) {
@@ -145,7 +141,7 @@ public:
   void draw(Renderer &renderer, Camera &) override {
     if (state.slicerChoice == kSlicerNone ||
         (state.slicerChoice == kSlicerTopology && !state.topoSlicer) ||
-        (state.slicerChoice == kSlicerHarmonic && !state.slicer)) {
+        (isFieldSlicer(state.slicerChoice) && !state.slicer)) {
       drawInputPreview(state, scene());
     } else if (state.slicerChoice == kSlicerTopology) {
       switch (state.displayMode) {
@@ -187,8 +183,12 @@ public:
       default:
         break;
       }
+    } else if (state.displayMode == 2 ||
+               (state.slicerChoice == kSlicerHeat && state.displayMode == 3)) {
+      drawHeatSurface(renderer, state.displayMode == 3);
     } else {
-      switch (state.displayMode) {
+      const int offset = state.displayMode < 2 ? 0 : state.slicerChoice == kSlicerHeat ? 2 : 1;
+      switch (state.displayMode - offset) {
       case 0:
         drawInputPreview(state, scene());
         break;
@@ -241,7 +241,7 @@ public:
     std::ostringstream modeLine;
     modeLine << (state.slicerChoice == kSlicerNone       ? "[No slicer] "
                  : state.slicerChoice == kSlicerTopology ? "[Topology] "
-                                                         : "[Harmonic] ")
+                                                         : state.slicerChoice == kSlicerHeat ? "[Heat] " : "[Harmonic] ")
              << "'k'/'K' cycle display forward/back ("
              << (state.displayMode + 1) << "/"
              << displayModeCount(state.slicerChoice) << ": "
@@ -253,7 +253,7 @@ public:
                           10, 68);
     } else if (state.slicerChoice == kSlicerNone) {
       renderer.drawString(
-          "Inputs loaded - pick Harmonic or Topology below to run that slicer.",
+          "Inputs loaded - pick Harmonic, Topology or Heat below to run that slicer.",
           10, 68);
     }
 
@@ -263,6 +263,47 @@ public:
   }
 
 private:
+  void cacheHeatSurface() {
+    const auto &tet = state.slicer->getTetVolume();
+    using Edge = std::pair<int,int>;
+    std::array<std::set<Edge>,2> edges;
+    for (int side = 0; side < 2; ++side) {
+      const auto &faces = side ? tet.HeatSurface.Triangles : tet.Surface.Triangles;
+      for (const auto &v : faces)
+        for (int i = 0; i < 3; ++i)
+          edges[side].insert(std::minmax(v[i],v[(i+1)%3]));
+    }
+    for (int side = 0; side < 2; ++side)
+      for (const auto &e : edges[side])
+        state.heatEdges[side].push_back({e.first,e.second,state.slicerChoice == kSlicerHeat && !edges[1-side].count(e)});
+  }
+
+  void drawHeatSurface(Renderer &renderer, bool after) {
+    const auto &tet = state.slicer->getTetVolume();
+    const auto &points = tet.Surface.Positions;
+    const auto &edges = state.heatEdges[after];
+    const Color changed = after ? Color(0.0f,0.62f,0.34f,1) : Color(0.94f,0.31f,0.04f,1);
+    const auto point = [&](int i) { return Vec3(points[i].x,points[i].y,points[i].z); };
+    const auto xyz = [](const Eigen::Vector3d &v) { return Vec3(float(v.x()),float(v.y()),float(v.z())); };
+    for (const auto &e : edges) {
+      if (after && e.changed) {
+        const auto &path = tet.HeatSurface.Paths.at({e.a,e.b});
+        for (size_t i = 1; i < path.size(); ++i)
+          renderer.drawLine(xyz(path[i-1]), xyz(path[i]), changed, 3.5f);
+      } else {
+        renderer.drawLine(point(e.a), point(e.b), e.changed ? changed : Color(0.27f,0.34f,0.45f,1),
+                          e.changed ? 3.5f : 1.0f);
+      }
+    }
+    std::ostringstream label;
+    label << points.size() << " surface vertices | " << edges.size() << " edges | "
+          << tet.Volumes.size() << " tets";
+    if (state.slicerChoice == kSlicerHeat)
+      label << " | " << tet.HeatSurface.Flips << " flips | " << tet.HeatSurface.Blocked << " unresolved";
+    renderer.setColor(Color(0.08f,0.09f,0.12f,1));
+    renderer.drawString(label.str(),10,88);
+  }
+
   void drawPrintMesh() {
     zDisplayMeshSetting display;
     display.showVertices = false;
@@ -278,8 +319,8 @@ private:
     state.ui->setTheme(SimpleUI::UITheme::Dark);
     state.ui->addButtonGroup({"Import USD"}, Vec2{10.0f, 440.0f}, 220.0f, 26.0f,
                              0.0f, state.importAction);
-    state.ui->addButtonGroup({"Harmonic", "Topology"}, Vec2{10.0f, 480.0f},
-                             106.0f, 26.0f, 8.0f, state.slicerChoice);
+    state.ui->addButtonGroup({"Harmonic", "Topology", "Heat"}, Vec2{10.0f, 480.0f},
+                             70.0f, 26.0f, 5.0f, state.slicerChoice);
     state.ui->addButtonGroup({"Export USD"}, Vec2{10.0f, 520.0f}, 220.0f, 26.0f,
                              0.0f, state.exportAction);
   }
@@ -366,7 +407,8 @@ private:
     state.fieldPathSegments.clear();
     // computePostProcess performs extraction itself; do not extract twice.
     // Retain partial outputs for inspection if a PrintSyn stage fails.
-    if (!timedCompute([&] { return slicer.computePostProcess(state.printSettings); }))
+    state.complete = timedCompute([&] { return slicer.computePostProcess(state.printSettings); });
+    if (!state.complete)
       logFail("PrintSyn", slicer.getStatus());
 
     const auto &layers = slicer.getPrintPaths3D();
@@ -477,9 +519,7 @@ private:
 #endif
 
   void loadInputs() {
-    state.slicer.reset();
-    state.topoSlicer.reset();
-    clearResults();
+    state.invalidateResults();
     state.slicerChoice = state.lastSlicerChoice = kSlicerNone;
     state.displayMode = 0;
     state.inputLoaded = false;
@@ -501,26 +541,14 @@ private:
     logFail("Input", "USD input requires OpenUSD support in this build.");
 #endif
   }
-  // Results cached for drawing, owned by the sketch rather than a slicer.
-  void clearResults() {
-    state.fieldPreview.clear();
-    state.processedMarkers.clear();
-    zSpace::zFnMesh(state.printMesh).clear();
-    state.fieldPathSegments.clear();
-    zSpace::zFnGraph(state.tetWireGraph).clear();
-  }
-
-  // Creates ONLY the picked slicer (destroying the other one) and runs it
-  // on the loaded inputs.
   void runSelectedSlicer() {
-    clearResults();
     computeSeconds = 0.0;
     if (state.slicerChoice == kSlicerTopology) {
       state.slicer.reset();
       if (!state.topoSlicer)
         state.topoSlicer = std::make_unique<zSpace::TopologySlicer>();
       runTopologyPipeline();
-    } else if (state.slicerChoice == kSlicerHarmonic) {
+    } else if (isFieldSlicer(state.slicerChoice)) {
       state.topoSlicer.reset();
       if (!state.slicer)
         state.slicer = std::make_unique<zSpace::HarmonicSlicer>();
@@ -532,9 +560,10 @@ private:
     if (!active) return;
     const auto &path = active->getResultantPrintPath();
     zSpace::zFnGraph graph(const_cast<zSpace::zObjGraph &>(path.graph));
+    state.complete = state.complete && graph.numVertices() > 1 && !active->getPrintPaths3D().empty();
     std::ostringstream summary;
     summary << std::fixed << std::setprecision(3)
-            << (state.slicerChoice == kSlicerTopology ? "Topology" : "Harmonic")
+            << (state.slicerChoice == kSlicerTopology ? "Topology" : state.slicerChoice == kSlicerHeat ? "Heat" : "Harmonic")
             << " | Layers: " << active->getPrintPaths3D().size()
             << " | Printpath points: " << graph.numVertices()
             << " | Compute: " << computeSeconds << " s"
@@ -555,7 +584,9 @@ private:
 
   void runHarmonicPipeline() {
     zSpace::SlicerSettings settings = state.settings;
-    fitBoundaryWidths(settings, "HarmonicSlicer");
+    const char *label = state.slicerChoice == kSlicerHeat ? "Heat" : "HarmonicSlicer";
+    fitBoundaryWidths(settings, label);
+    state.slicer->setUseHeatField(state.slicerChoice == kSlicerHeat);
     state.slicer->setSettings(settings);
     state.slicer->setInputMesh(state.inputMesh, state.faceTags,
                                state.faceWidthIds);
@@ -576,14 +607,15 @@ private:
     // stops the run (nothing after it has an input).
     const auto stopped = [&](bool ok, const char *step) {
       if (!ok)
-        logFail("HarmonicSlicer", std::string("run stopped at ") + step + ".");
+        logFail(label, std::string("run stopped at ") + step + ".");
       return !ok;
     };
     if (stopped(timedCompute([&] { return state.slicer->computeBasicStructure(); }), "computeBasicStructure"))
       return; // step 1: tag and tetrahedralize
     rebuildTetWireGraph(state, scene());
+    cacheHeatSurface();
     if (stopped(timedCompute([&] { return state.slicer->computeHarmonicField(); }), "computeHarmonicField"))
-      return; // step 3: harmonic (w) values
+      return; // step 3: selected slicing field (w)
     if (stopped(timedCompute([&] { return state.slicer->computeVolumetricParameterization(); }),
                 "computeVolumetricParameterization"))
       return; // step 4: tracing (u,v) values
@@ -621,7 +653,8 @@ private:
     {
       zSpace::zPoint minBB, maxBB;
       zSpace::zFnMesh(state.inputMesh).getBounds(minBB, maxBB);
-      const double layers = (maxBB.z - minBB.z) / settings.LayerSpacing;
+      const double layers = settings.PrintLayerCount > 0 ? settings.PrintLayerCount :
+          (maxBB.z - minBB.z) / settings.LayerSpacing;
       const double cells = ((maxBB.x - minBB.x) * settings.FieldScaleUp /
                             settings.FieldCellSize) *
                            ((maxBB.y - minBB.y) * settings.FieldScaleUp /

@@ -6,6 +6,11 @@ namespace surfaceWall {
 struct Section {
     double nativeFraction=0.; // Station between the two authored brace guides.
     Line xyz,uv;
+    using UVTable=std::map<std::array<double,3>,Point>;
+    std::shared_ptr<const UVTable> wallUV;
+    static std::array<double,3> key(const Point& p){return {p.x(),p.y(),p.z()};}
+    size_t chartSpans=0,correctedSpans=0;
+    double maxPitchError=0.;
     std::shared_ptr<FieldWallPair> fieldLanes;
     Line wallLoop(int lane,double offset)const{
         return fieldLanes?fieldLanes->at(lane).loop:closedFrom(inset(rim,offset),0);
@@ -20,6 +25,86 @@ struct Section {
     Line rim;
     struct Bounds {Point lo,hi;};
     std::vector<Bounds> facetBounds;
+    // The chart and world mesh share triangle IDs. One hierarchy can
+    // reject whole groups for both types of queries. Never use tree
+    // traversal order to break ties on a crease.
+    struct Index {
+        struct Node {Bounds flat,world; size_t begin,end,left=0,right=0;};
+        std::vector<Node> nodes;
+        std::vector<size_t> ids;
+        explicit Index(const Section& sec){
+            std::vector<Bounds> flat;
+            for(auto [a,b,c]:sec.faces){
+                const auto& u=sec.uv;
+                Point pad=Point::Constant(1e-8+3e-6*((u[b]-u[a]).norm()+(u[c]-u[a]).norm()));
+                flat.push_back({u[a].cwiseMin(u[b]).cwiseMin(u[c])-pad,u[a].cwiseMax(u[b]).cwiseMax(u[c])+pad});
+                ids.push_back(ids.size());
+            }
+            auto build=[&](auto&& self,size_t first,size_t end)->size_t{
+                const size_t id=nodes.size();
+                Node n{flat[ids[first]],sec.facetBounds[ids[first]],first,end};
+                auto include=[](Bounds& box,const Bounds& b){
+                    box.lo=box.lo.cwiseMin(b.lo);box.hi=box.hi.cwiseMax(b.hi);
+                };
+                for(size_t j=first+1;j<end;++j){
+                    include(n.flat,flat[ids[j]]);include(n.world,sec.facetBounds[ids[j]]);
+                }
+                nodes.push_back(n);
+                if(end-first>8){
+                    size_t mid=(first+end)/2;
+                    Eigen::Index axis;
+                    (n.flat.hi-n.flat.lo).maxCoeff(&axis);
+                    auto center=[&](size_t j){return flat[j].lo[axis]+flat[j].hi[axis];};
+                    std::nth_element(ids.begin()+first,ids.begin()+mid,ids.begin()+end,
+                        [&](size_t a,size_t b){return center(a)<center(b);});
+                    const auto l=self(self,first,mid),r=self(self,mid,end);
+                    nodes[id].left=l;nodes[id].right=r;
+                }
+                return id;
+            };
+            build(build,0,ids.size());
+        }
+        template<class Test,class Visit>
+        void walk(size_t id,const Test& test,const Visit& visit)const{
+            const auto& n=nodes[id];
+            if(!test(n))return;
+            if(n.left){walk(n.left,test,visit);walk(n.right,test,visit);}
+            else for(size_t j=n.begin;j<n.end;++j)visit(ids[j]);
+        }
+        // Get a tight distance bound from nearby facets before visiting
+        // the other child. Keep the original padded rejection test and ties.
+        template<class Visit>
+        void nearby(size_t id,const Point& p,const double& best,const Visit& visit)const{
+            const auto& n=nodes[id];
+            const auto& box=n.world;
+            if((p.array()<box.lo.array()-best).any() || (p.array()>box.hi.array()+best).any())return;
+            if(!n.left){
+                for(size_t j=n.begin;j<n.end;++j)visit(ids[j]);
+                return;
+            }
+            auto distance=[&](size_t child){
+                const auto& b=nodes[child].world;
+                return (p-b.hi).cwiseMax(b.lo-p).cwiseMax(0.).squaredNorm();
+            };
+            size_t a=n.left,b=n.right;
+            if(distance(b)<distance(a))std::swap(a,b);
+            nearby(a,p,best,visit);nearby(b,p,best,visit);
+        }
+    };
+    std::shared_ptr<const Index> index;
+    template<class Test,class Visit>
+    void candidates(const Test& test,const Visit& visit)const{
+        if(index)index->walk(0,test,visit);
+        else for(size_t i=0;i<faces.size();++i)visit(i);
+    }
+    template<class Visit>
+    void chartCandidates(const Point& a,const Point& b,const Visit& visit)const{
+        const Point pad=Point::Constant(1.e-8*(1.+(b-a).norm()));
+        const Point lo=a.cwiseMin(b)-pad,hi=a.cwiseMax(b)+pad;
+        candidates([&](const Index::Node& n){
+            return !(lo.array()>n.flat.hi.array()).any() && !(hi.array()<n.flat.lo.array()).any();
+        },visit);
+    }
     Section(zObjMesh& mesh, const zObjMesh& flat, const Rings& columns) {
         zPointArray p,q;zIntArray ids,counts;
         zFnMesh fn(mesh);fn.getVertexPositions(p);fn.getPolygonData(ids,counts);
@@ -45,34 +130,85 @@ struct Section {
             facetBounds.push_back({f[0].cwiseMin(f[1]).cwiseMin(f[2])-pad,
                                    f[0].cwiseMax(f[1]).cwiseMax(f[2])+pad});
         }
-        // Match authored rails even when tetrahedral cuts introduce extra
-        // boundary vertices between the original corners.
-        std::set<int> boundary;
-        for(auto [e,n]:edges)if(n==1){boundary.insert(e.first);boundary.insert(e.second);}
-        std::vector<int> rails;
-        for(auto& col:columns){
-            RouteMeasure rail(col);double best=1e100;int id=-1;
-            for(int j:boundary){double dist=(xyz[j]-rail.sample(rail.nearest(xyz[j]))).norm();
-                if(dist<best){best=dist;id=j;}}
-            if(best>.02)throw std::runtime_error("Missing authored rail on section, distance "+std::to_string(best));
-            rails.push_back(id);
+        if(faces.size()>64)index=std::make_shared<Index>(*this);
+        // Intersect the piecewise rail with boundary segments in world
+        // space. A QuadRemesh sample need not land on a design rail.
+        // Enumerate the boundary once. Skip disjoint edge/rail boxes
+        // without changing the original tie order for equal minima.
+        struct BoundaryEdge {int a,b;Point lo,hi;};
+        std::vector<BoundaryEdge> boundary;
+        for(const auto& [e,uses]:edges)if(uses==1){
+            const auto [a,b]=e;
+            boundary.push_back({a,b,xyz[a].cwiseMin(xyz[b]),xyz[a].cwiseMax(xyz[b])});
         }
-        // Tetrahedral edge splits are not design corners. A miter at each
-        // split can reverse a short offset segment and leave the chart.
-        for(int id:rails)rim.push_back(uv.at(id));
+        for(const auto& col:columns){
+            double best=std::numeric_limits<double>::infinity();
+            Point station=Point::Zero();
+            Point low=col.front(),high=low;
+            for(const auto& v:col){low=low.cwiseMin(v);high=high.cwiseMax(v);}
+            auto beyond=[&](const Point& x,const Point& y,const BoundaryEdge& e){
+                return (x-e.hi).cwiseMax(e.lo-y).cwiseMax(0.).squaredNorm()>best+1.e-12;
+            };
+            for(const auto& edge:boundary){
+                if(beyond(low,high,edge))continue;
+                const int a=edge.a,b=edge.b;
+                const Point d=xyz[b]-xyz[a];
+                const double dd=d.squaredNorm();
+                if(dd<1e-18)continue;
+                for(size_t i=1;i<col.size();++i){
+                    if(beyond(col[i].cwiseMin(col[i-1]),col[i].cwiseMax(col[i-1]),edge))continue;
+                    const Point v=col[i]-col[i-1],r=xyz[a]-col[i-1];
+                    const double vv=v.squaredNorm();
+                    if(vv<1e-18)continue;
+                    auto consider=[&](double t){
+                        t=std::clamp(t,0.,1.);
+                        const Point q=r+t*d;
+                        const double d2=(q-v*std::clamp(v.dot(q)/vv,0.,1.)).squaredNorm();
+                        if(d2<best){best=d2;station=blend(uv[a],uv[b],t);}
+                    };
+                    consider(-r.dot(d)/dd);
+                    consider((v-r).dot(d)/dd);
+                    const Point perp=d-v*(v.dot(d)/vv);
+                    if(perp.squaredNorm()>1e-18)consider(-r.dot(perp)/perp.squaredNorm());
+                }
+            }
+            double span=std::numeric_limits<double>::infinity();
+            for(const auto& other:columns)if(&other!=&col)
+                span=std::min({span,(col.front()-other.front()).norm(),(col.back()-other.back()).norm()});
+            if(std::sqrt(best)>0.1*span)throw std::runtime_error("Missing section rail, deviation "+std::to_string(std::sqrt(best)));
+            rim.push_back(station);
+        }
     }
     static double cross(const Point& a,const Point& b){return a.x()*b.y()-a.y()*b.x();}
     Point lift(const Point& p)const{
-        for(auto [a,b,c]:faces){
+        size_t hit=faces.size();
+        Point lifted=Point::Zero();
+        chartCandidates(p,p,[&](size_t i){
+            if(i>=hit)return;
+            const auto [a,b,c]=faces[i];
             Point u=uv[b]-uv[a],v=uv[c]-uv[a],r=p-uv[a];double den=cross(u,v);
             double x=cross(r,v)/den,y=cross(u,r)/den;
-            if(x>=-1e-6&&y>=-1e-6&&x+y<=1.000001)return xyz[a]+x*(xyz[b]-xyz[a])+y*(xyz[c]-xyz[a]);
+            if(x>=-1e-6&&y>=-1e-6&&x+y<=1.000001){
+                hit=i;lifted=xyz[a]+x*(xyz[b]-xyz[a])+y*(xyz[c]-xyz[a]);
+            }
+        });
+        if(hit<faces.size())return lifted;
+        double best=std::numeric_limits<double>::infinity();
+        Point nearest=Point::Zero();
+        for(auto f:faces)for(int k=0;k<3;++k){
+            const int a=f[k],b=f[(k+1)%3];
+            const Point d=uv[b]-uv[a];
+            const double t=std::clamp((p-uv[a]).dot(d)/d.squaredNorm(),0.,1.);
+            double d2=(p-uv[a]-t*d).squaredNorm();
+            if(d2<best){best=d2;nearest=blend(xyz[a],xyz[b],t);}
         }
-        throw std::runtime_error("Wall offset outside slice chart");
+        if(best<=1e-8)return nearest;
+        throw std::runtime_error("Wall offset outside slice chart by "+std::to_string(std::sqrt(best)));
     }
     // Subdivision and clipping retain each straight inset edge's authored side.
-    Line mapped(const Line& path,const Line* insetRim=nullptr,std::vector<int>* sides=nullptr)const{
+    Line mapped(const Line& path,const Line* insetRim=nullptr,std::vector<int>* sides=nullptr,Line* chart=nullptr)const{
         Line out{lift(path.front())};
+        if(chart)chart->assign(1,path.front());
         for(size_t j=1;j<path.size();++j){
             Point a=path[j-1],d=path[j]-a;std::vector<double> cuts{1.};
             int side=-1;
@@ -88,28 +224,38 @@ struct Section {
                     if(error<best){best=error;side=int(k);}
                 }
             }
-            for(auto f:faces)for(int z=0;z<3;++z){
+            chartCandidates(a,path[j],[&](size_t i){
+              const auto& f=faces[i];
+              for(int z=0;z<3;++z){
                 Point b=uv[f[z]],e=uv[f[(z+1)%3]]-b;double den=cross(d,e);
                 if(std::abs(den)<1e-10)continue;
                 double t=cross(b-a,e)/den,s=cross(b-a,d)/den;
                 if(t>0&&t<1&&s>=-1.e-8&&s<=1.00000001)cuts.push_back(t);
-            }
+              }
+            });
             std::sort(cuts.begin(),cuts.end());
-            for(double t:cuts){Point x=lift(a+t*d);if((x-out.back()).norm()>1e-6){out.push_back(x);if(sides)sides->push_back(side);}}
+            for(double t:cuts){
+                const Point q=a+t*d,x=lift(q);
+                if((x-out.back()).norm()<=1.e-6)continue;
+                out.push_back(x);
+                if(sides)sides->push_back(side);
+                if(chart)chart->push_back(q);
+            }
         }return out;
     }
     // Closest triangle to a surface sample. At a fold the incident face
     // selected here supplies a one-sided normal, never a ring average.
     Point normal(const Point& p,Point* nearest=nullptr)const{
         double best=1e100;Point normal=Point::Zero();
-        for(size_t i=0;i<facets.size();++i){
+        size_t hit=facets.size();
+        auto visit=[&](size_t i){
             const auto& box=facetBounds[i];
             if(p.x()<box.lo.x()-best || p.x()>box.hi.x()+best ||
                p.y()<box.lo.y()-best || p.y()>box.hi.y()+best ||
-               p.z()<box.lo.z()-best || p.z()>box.hi.z()+best)continue;
+               p.z()<box.lo.z()-best || p.z()>box.hi.z()+best)return;
             const auto& f=facets[i];
             Point u=f[1]-f[0],v=f[2]-f[0],r=p-f[0],n=u.cross(v);
-            double sq=n.squaredNorm();if(sq<1e-18)continue;
+            double sq=n.squaredNorm();if(sq<1e-18)return;
             double x=r.cross(v).dot(n)/sq,y=u.cross(r).dot(n)/sq;
             Point q=f[0]+x*u+y*v;double dist=(q-p).norm();
             if(x < -1e-7||y < -1e-7||x+y>1.0000001){
@@ -118,8 +264,10 @@ struct Section {
                     Point candidate=f[j]+e*std::clamp(a.dot(e)/e.squaredNorm(),0.,1.);
                     if((candidate-p).norm()<dist){q=candidate;dist=(q-p).norm();}}
             }
-            if(dist<best){best=dist;normal=n.normalized();if(nearest)*nearest=q;}
-        }
+            if(dist<best||(dist==best&&i<hit)){hit=i;best=dist;normal=n.normalized();if(nearest)*nearest=q;}
+        };
+        if(index)index->nearby(0,p,best,visit);
+        else for(size_t i=0;i<facets.size();++i)visit(i);
         if(!normal.allFinite()||normal.squaredNorm()<.99)throw std::runtime_error("Missing local slice normal");
         if(!nearest&&best>1e-3)throw std::runtime_error("Sample left its slice surface");
         return normal;
@@ -130,27 +278,38 @@ struct Section {
 struct Walls {
     std::array<Rings,2> edges;
     static int track(const std::string& role){return role=="inner"?0:1;}
-    static Point closest(const Line& l,const Point& p){
+    std::array<std::vector<PathBounds>,2> spans;
+    void prepare(int side){
+        spans[side].clear();
+        for(const auto& l:edges[side]){
+            spans[side].emplace_back().build(l.size()-1,[&](size_t i){return std::pair{l[i],l[i+1]};});
+        }
+    }
+    static Point closest(const Line& l,const Point& p,const PathBounds* bounds=nullptr){
         Point q=l.front();double best=(q-p).squaredNorm();
-        for(size_t j=1;j<l.size();++j){
+        auto visit=[&](size_t i){
+            const size_t j=i+1;
             Point v=l[j]-l[j-1];
             double f=std::clamp((p-l[j-1]).dot(v)/std::max(v.squaredNorm(),1e-18),0.,1.);
             Point x=l[j-1]+f*v;double dist=(x-p).squaredNorm();
             if(dist<best){best=dist;q=x;}
-        }
+        };
+        if(bounds)bounds->scan(l.size()-1,p,best,visit);
+        else for(size_t i=0;i+1<l.size();++i)visit(i);
         return q;
     }
     size_t owner(int side,const Point& p)const{
         double best=1e100;size_t id=0;
         for(size_t i=0;i<edges[side].size();++i){
-            double e=(closest(edges[side][i],p)-p).squaredNorm();
+            double e=(closest(edges[side][i],p,&spans[side][i])-p).squaredNorm();
             if(e<best){best=e;id=i;}
         }
         return id;
     }
     Point match(const Walls& other,const Point& p,const std::string& role)const{
         int side=track(role);
-        return closest(other.edges[side].at(owner(side,p)),p);
+        const auto id=owner(side,p);
+        return closest(other.edges[side].at(id),p,&other.spans[side].at(id));
     }
     // Work on lifted, triangle-split tracks. A fold within an otherwise
     // straight XY edge is a feature too. Never match across panels or passes.
@@ -263,10 +422,28 @@ struct Walls {
 #include "BraceLimits.h"
 #include "BandSpacing.h"
 #include "BodyFeatureField.h"
+// Mirror HarmonicSlicer::columnLengths on the already solved surface.
+// The fixed schedule needs only the count, not a second set of meshes.
+inline size_t nominalIntervals(const HarmonicSlicer& op){
+    const auto& field=op.getTetVolume();
+    const auto& [lo,hi]=field.HeatValue;
+    const auto n=field.Surface.Positions.size();
+    if(!n || lo.size()!=n || hi.size()!=n || field.vertextag.size()<n)return 0;
+    double shortest=std::numeric_limits<double>::infinity();
+    for(size_t i=0;i<n;++i){
+        const int tag=field.vertextag[i];
+        if(tag==int(VertexTag::Bottom)||tag==int(VertexTag::Top))continue;
+        shortest=std::min(shortest,double(lo[i])+double(hi[i]));
+    }
+    const double pitch=op.getSettings().LayerSpacing;
+    if(!std::isfinite(shortest)||shortest<=0.||!(pitch>0.))return 0;
+    return size_t(std::max(1,zTsUtils::layersFromSpacing(shortest,pitch)-1));
+}
 template<class Solver>
 void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
            Job& job, std::vector<Move>& moves, bool preview,
-           seamCourses::WallFrontierPreview* frontiers,Rings& display,bool previewRays=false,const nlohmann::json* bracing=nullptr,std::vector<Rings>* folds=nullptr,BodyFaceLabel* featureField=nullptr,BodyFieldChart* featureChart=nullptr,BodyFaceMap* featureMap=nullptr,BodyInnerFace* innerFace=nullptr,std::function<void(const std::vector<Section>&)> capture={}){
+           seamCourses::WallFrontierPreview* frontiers,Rings& display,bool previewRays=false,const nlohmann::json* bracing=nullptr,std::vector<Rings>* folds=nullptr,BodyFaceLabel* featureField=nullptr,BodyFieldChart* featureChart=nullptr,BodyFaceMap* featureMap=nullptr,BodyInnerFace* innerFace=nullptr,std::function<void(const std::vector<Section>&)> capture={},size_t nominal=0){
+    StageTimer timing;
     // Only the interactive preview can skip support rays.
     const bool checkRays=previewRays;
     if(input.Settings.BoundaryWidth.empty()||columns.size()<3 ||
@@ -277,8 +454,8 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
     for(auto& col:columns)if(col.size()<2||!std::all_of(col.begin(),col.end(),[](const Point& v){return v.allFinite();}))
         throw std::runtime_error("Invalid wall rail");
     auto& meshes=op.getIsoMeshes();auto& flat=op.getIsoMeshes2D();
-    if(meshes.size()<2||flat.size()!=meshes.size())throw std::runtime_error("Missing section charts");
-    const size_t initialCount=meshes.size()-1;
+    if(!nominal && (meshes.size()<2||flat.size()!=meshes.size()))throw std::runtime_error("Missing section charts");
+    const size_t initialCount=nominal?nominal:meshes.size()-1;
     if(!std::isfinite(input.Settings.LayerSpacing)||input.Settings.LayerSpacing<=0)
         throw std::runtime_error("Invalid projected minimum");
     // Densify only the set of candidate surfaces. The user's two toolpath
@@ -300,18 +477,39 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         for(const auto& column:columns)shortest=std::min(shortest,RouteMeasure(column).total());
         // The native solver uses ceil(L/spacing). Place its temporary setting
         // inside the requested count's range, away from rounding boundaries.
-        railIntervals=std::max<size_t>(1,static_cast<size_t>(std::floor(shortest/saved)));
+        railIntervals=input.Settings.PrintLayerCount>0?size_t(input.Settings.PrintLayerCount):std::max<size_t>(1,static_cast<size_t>(std::floor(shortest/saved)));
         spacing=shortest/(double(railIntervals)-.5);
         std::cout<<"Shortest body rail "<<shortest<<" mm, "<<railIntervals
                  <<" equal intervals of "<<shortest/railIntervals<<" mm"<<std::endl;
     }else spacing=saved/subdivisions;
-    bool ok=solve();
-    // Keep the original solver sections on the candidate grid so that a
-    // region which already meets the minimum can retain its exact stations.
-    if(!railSchedule&&ok&&meshes.size()>1&&meshes.size()-1!=subdivisions*initialCount){
-        spacing*=(meshes.size()-1.5)/(subdivisions*initialCount-.5);
+    // A pinned layer count takes precedence over spacing in both solvers.
+    const bool pinned=input.Settings.PrintLayerCount>0;
+    const bool prescribed=fixedHarmonic && preview && bracing && bracing->contains("insertionCurves");
+    bool ok=true;
+    if(!pinned && prescribed){
+        // Fixed fulls never search candidate heights. The single-return
+        // editor needs only the true midpoint chart. Retain the complete
+        // candidate grid for nested returns with variable transition heights.
+        const auto curves=seamCourses::BraceCurveSet::read(bracing->at("insertionCurves"));
+        const size_t step=curves.hasThird()?subdivisions:2;
+        auto& count=op.getSettings().PrintLayerCount;
+        struct RestoreCount {int& count; ~RestoreCount(){count=0;}} restoreCount{count};
+        if(initialCount>size_t(std::numeric_limits<int>::max()-1)/step)
+            throw std::runtime_error("Too many field sections");
+        count=int(step*initialCount);
+        spacing=saved;
         ok=solve();
+        if(nominal && ok && meshes.size()!=1+step*initialCount)
+            throw std::runtime_error("Inconsistent fixed section schedule");
+    }else if(!pinned){
+        ok=solve();
+        if(!railSchedule&&ok&&meshes.size()>1&&meshes.size()-1!=subdivisions*initialCount){
+            spacing*=(meshes.size()-1.5)/(subdivisions*initialCount-.5);
+            ok=solve();
+        }
     }
+    timing.step("candidate_sections");
+    if(timing.enabled)std::cout<<"[size] initial="<<initialCount+1<<" sections="<<meshes.size()<<std::endl;
     spacing=saved;
     if(!ok || meshes.size()<2 || flat.size()!=meshes.size())throw std::runtime_error(op.getStatus());
     const auto& settings=input.Settings;const auto& print=input.PrintSettings;
@@ -353,9 +551,9 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         }
         for(const auto& error:errors)if(error)std::rethrow_exception(error);
     }
+    timing.step("wall_fields");
     std::map<size_t,std::shared_ptr<FieldWallPair>> laneCache;
-    auto append=[&](size_t idx){
-        size_t k=sections.size();
+    auto addSection=[&](size_t idx){
         auto& sec=prepared.empty()?sections.emplace_back(meshes[idx],flat[idx],columns):
                                   sections.emplace_back(std::move(prepared[idx].value()));
         sec.nativeFraction=double(idx)/double(last);
@@ -365,6 +563,13 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
             if(!cache){setField(sec);cache=sec.fieldLanes;}
             else sec.fieldLanes=cache;
         }
+    };
+    // Preserve chart breaks and their physical metric. On a single facet
+    // the UV-to-XYZ map is affine, so the same parameter samples both.
+    struct FlatStroke {Line uv;std::vector<int> sides;};
+    using StrokeSides=std::vector<FlatStroke>;
+    auto mapWalls=[&](size_t k,StrokeSides& sourceSides){
+        const auto& sec=sections[k];
         Course tracks{{sec.wallLoop(0,1.5*w-s.OverlapWidth),w,"inner"},
                       {sec.wallLoop(1,.5*w),w,"outer"}};
         Course guide=tracks;
@@ -394,6 +599,7 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
                 if(lane)t.points=sec.mapped(original);
                 else for(auto& point:t.points)point=sec.lift(point);
             }
+            walls[k].prepare(lane);
         }
         if(frontiers && preview){
             // Parameterize from the fixed design seam. Actual slot lips
@@ -408,14 +614,13 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
                 auto head=loop.sub(0,at);ring.insert(ring.end(),head.begin()+1,head.end());
             }
             std::reverse(ring.begin(),ring.end());
-            frontiers->chartRims.resize(k);
-            frontiers->chartRims.push_back(sec.mapped(ring));
+            frontiers->chartRims[k]=sec.mapped(ring);
         }
         if(k)guide.front().previousGap=[&,k](const Point& p,const std::string& role){
             const Point q=walls[k].match(walls[k-1],p,role);
             return std::abs((p-q).dot(sections[k].normal(p)));
         };
-        guides.push_back(std::move(guide));
+        guides[k]=std::move(guide);
         for(auto& track:tracks){
             RouteMeasure loop(track.points);
             double at=sec.wallStation(Walls::track(track.role),loop,anchor);
@@ -424,27 +629,49 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
                 Line l=loop.sub(at,loop.total()),head=loop.sub(0,at);l.insert(l.end(),head.begin()+1,head.end());track.points.swap(l);
             }
         }
-        Course path=joinLower(tracks,ps.SeamSize,0,0,0,s.OverlapWidth);
-        std::vector<std::vector<int>> sourceSides(path.size());
+        Course path=joinLower(tracks,s.BracingSlot*w,0,0,0,s.OverlapWidth);
+        sourceSides.resize(path.size());
         const Line innerRim=inset(sec.rim,1.5*w-s.OverlapWidth),outerRim=inset(sec.rim,.5*w);
         for(size_t i=0;i<path.size();++i){
             auto& t=path[i];
             const Line* rim=t.role=="inner"?&innerRim:(t.role=="outer"?&outerRim:nullptr);
-            t.points=sec.mapped(t.points,rim,&sourceSides[i]);
+            t.points=sec.mapped(t.points,rim,&sourceSides[i].sides,&sourceSides[i].uv);
         }
-        job.push_back(std::move(path));
-        if(!k)return;
-        auto& prev=sections[k-1];
+        job[k]=std::move(path);
+    };
+    auto measureWalls=[&](size_t k,const StrokeSides& sourceSides){
+        auto& sec=sections[k];
+        const auto& prev=sections[k-1];
+        auto samples=std::make_shared<Section::UVTable>();
 
         Move m{{},"lower",int(k-1)};
-        for(size_t kStroke=0;kStroke<job.back().size();++kStroke){
-          const auto& stroke=job.back()[kStroke];
+        for(size_t kStroke=0;kStroke<job[k].size();++kStroke){
+          const auto& stroke=job[k][kStroke];
           for(size_t j=1;j<stroke.points.size();++j){
             Point a=stroke.points[j-1],b=stroke.points[j];
             double step=stroke.role=="inner"?ps.InnerResampleLength:ps.ResampleLength;
-            int count=std::max(1,int(std::ceil((b-a).norm()/step)));
+            const auto& chart=sourceSides[kStroke].uv;
+            const double flatLength=(chart[j]-chart[j-1]).norm(),length=(b-a).norm();
+            int count=std::max(1,int(std::ceil(flatLength/step)));
+            const int physical=std::max(1,int(std::ceil(length/step)));
+            ++sec.chartSpans;
+            if(count!=physical){
+                ++sec.correctedSpans;
+                sec.maxPitchError=std::max(sec.maxPitchError,length/count-step);
+                count=physical;
+            }
             for(int i=m.targets.empty()?0:1;i<=count;++i){
-                Point p=blend(a,b,double(i)/count),axis=sec.normal(p);
+                const double u=double(i)/count;
+                Point uv=blend(chart[j-1],chart[j],u);
+                Point p=blend(a,b,u),onSurface,axis=sec.normal(p,&onSurface);
+                if((p-onSurface).norm()>1.e-3)throw std::runtime_error("Sample left its slice surface");
+                if(featureField && preview && bracing){
+                    // Validate the 2D sample against its physical facet. The
+                    // projected UV preserves one-sided edge and crease ties.
+                    const Point canonical=projectedChartPoint(sec,onSurface);
+                    if((uv-canonical).squaredNorm()>1.e-18)uv=canonical;
+                    samples->emplace(Section::key(p),uv);
+                }
                 Point below;prev.normal(p,&below);
                 if(axis.dot(p-below)<0)axis=-axis;
                 // The short cross-wall connector follows the previous
@@ -454,12 +681,25 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
                 double h=std::abs(axis.dot(p-q));
                 if(!std::isfinite(h)||h<1.e-7)throw std::runtime_error("Degenerate corresponding wall height");
                 m.targets.push_back({p,axis,h,w,stroke.role});
-                m.targets.back().wallSide=sourceSides[kStroke].at(j-1);
+                m.targets.back().wallSide=sourceSides[kStroke].sides.at(j-1);
             }
           }
         }
         if(m.targets.empty())throw std::runtime_error("No measurable full-course samples");
-        moves.push_back(std::move(m));
+        sec.wallUV=std::move(samples);
+        moves[k-1]=std::move(m);
+    };
+    auto allocate=[&](){
+        const auto n=sections.size();
+        guides.resize(n);job.resize(n);moves.resize(n-1);
+        if(frontiers && preview)frontiers->chartRims.resize(n);
+    };
+    auto append=[&](size_t idx){
+        addSection(idx);allocate();
+        const size_t k=sections.size()-1;
+        StrokeSides sides;
+        mapWalls(k,sides);
+        if(k)measureWalls(k,sides);
     };
     auto pop=[&](){selected.pop_back();sections.pop_back();guides.pop_back();walls.pop_back();job.pop_back();moves.pop_back();};
     auto minimum=[&](){
@@ -504,7 +744,17 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         }
         return -1;
     };
-    append(0);
+    // Fixed contours are independent. Finish all wall geometry before
+    // measuring adjacent pairs. Adaptive schedules still append one at a time.
+    if(fixedHarmonic || railSchedule){
+        const size_t count=fixedHarmonic?initialCount:last;
+        for(size_t k=0;k<=count;++k)
+            addSection(fixedHarmonic?size_t(std::llround(double(k)*last/count)):k);
+        allocate();
+        std::vector<StrokeSides> sides(count+1);
+        independentRows(count+1,[&](size_t k){mapWalls(k,sides[k]);});
+        independentRows(count,[&](size_t i){measureWalls(i+1,sides[i+1]);});
+    }else append(0);
     size_t dips=0,adjusted=0;
     const bool bandSchedule=preview && bracing;
     std::optional<seamCourses::BraceCurveSet> placementCurves;
@@ -524,14 +774,7 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         return bandSpacing::sectionProfile(move,sec,current);
     };
     const double target=s.LayerSpacing;
-    if(fixedHarmonic){
-        // Keep the dense charts for fractional ownership queries, but commit
-        // one evenly spaced field level per original nominal interval.
-        for(size_t i=1;i<=initialCount;++i)
-            append(size_t(std::llround(double(i)*last/initialCount)));
-        std::cout<<"Fixed Harmonic levels: "<<initialCount<<" nominal intervals"<<std::endl;
-    }
-    if(railSchedule)for(size_t k=1;k<=last;++k)append(k);
+    if(fixedHarmonic)std::cout<<"Fixed field levels: "<<initialCount<<" nominal intervals"<<std::endl;
     while(selected.back()<last){
         size_t from=selected.back(),idx=std::min(last,from+size_t(std::round(pitch)));
         append(idx);
@@ -597,6 +840,19 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         stream.close();
         if(!stream)throw std::runtime_error("Could not write section rims");
     }
+    timing.step("wall_paths");
+    if(timing.enabled){
+        size_t spans=0,corrected=0;double overshoot=0.;
+        for(const auto& sec:sections){
+            spans+=sec.chartSpans;corrected+=sec.correctedSpans;
+            overshoot=std::max(overshoot,sec.maxPitchError);
+        }
+        std::cout<<"[uv] spans="<<spans<<" corrected="<<corrected<<" max_excess_mm="<<overshoot<<std::endl;
+        size_t triangles=0,targets=0;
+        for(const auto& sec:sections)triangles+=sec.faces.size();
+        for(const auto& m:moves)targets+=m.targets.size();
+        std::cout<<"[size] triangles="<<triangles<<" wall_samples="<<targets<<std::endl;
+    }
     double minPitch=1e100,maxPitch=0;
     for(auto& m:moves)for(auto& t:m.targets){minPitch=std::min(minPitch,t.height);maxPitch=std::max(maxPitch,t.height);}
     std::cout<<"Projected spacing "<<initialCount<<" -> "<<moves.size()<<" full, range "<<minPitch<<" / "<<maxPitch
@@ -646,7 +902,9 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         const auto originals=moves;
         Job bracedRoutes;
         BraceLimits bounds;
-        if(bracing){
+        // Prescribed curves return from improvePeaks before reading
+        // brace limits. finishBraced can use its own routed fulls.
+        if(bracing && !placementCurves){
             bracedRoutes=job;
             auto baseline=moves;
             routeBracedFull(*bracing,columns,sections,input,bracedRoutes,baseline,originals);
@@ -661,7 +919,7 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         seamCourses::improvePeaks(job,moves,guides,guides.size(),settings.LayerSpacing,
                                   print.ResampleLength,print.InnerResampleLength,
                                   false,nullptr,false,frontiers,true,receive,&bed,&sections.front().facets,&dipsToCheck,checkRays,bracing?&bounds:nullptr,placementCurves.has_value());
-        if(bracing)std::erase_if(dipsToCheck,[&](const auto& dip){
+        if(bracing && !placementCurves)std::erase_if(dipsToCheck,[&](const auto& dip){
             return dip.recovery>bounds.at(dip.interval)[dip.reverse?1:0];
         });
         if(placementCurves || (frontiers && frontiers->drawing.complete())){
@@ -770,6 +1028,7 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
             std::cout<<"Protected scheduled targets "<<protectedCount<<" first move "<<moves.front().role<<std::endl;
             if(checkRays)std::cout << "Bounded lateral refinements: " << refined << std::endl;
         }
+        timing.step("wall_frontiers");
         if(bracing)finishBraced(*bracing,columns,sections,input,job,moves,originals,bracedRoutes,[&](size_t row){
             if(!frontiers)return;
             for(auto& l:frontiers->levels)if(row<l.accepted.size())l.accepted[row]={};
@@ -777,9 +1036,11 @@ void build(Solver& op, const Rings& columns, const zTsIO::SlicerUSDInput& input,
         },checkRays,frontiers,railSchedule);
     }
     {
+        timing.step("brace_and_partial");
         if(featureField && bracing && preview)
             *featureField=bodyFaceLabel(op,selected,sections,moves,columns,input,*bracing,anchor,featureChart,featureMap,innerFace);
     }
+    timing.step("ownership_charts");
     // Compare like passes. The outer wall returns in the opposite direction
     // to the inner, so a full exit is not a reference for the next entry.
     size_t fullIndex=0;

@@ -63,6 +63,7 @@ void recoverWalks(const std::vector<seamCourses::WalkDip>& dips,Job& job,std::ve
                 if((t.p-receiver.targets[i-1].p).norm()>step+1e-7)ok=false;
             }
             if(!ok||!domain::simpleTrace(receiver))continue;
+            raised.prepare(0);raised.prepare(1);
             Job trialJob{raw,seamCourses::sampledCourse(receiver)},g{guides[k-1],guides[k]};
             g.front().front().advanceToNext=[&](const Point& p,const std::string& role)->Point{
                 Point n=guides[k-1].front().advanceToNext(p,role).normalized();

@@ -427,11 +427,72 @@
         glEnd();glPopAttrib();
     }
     int isoStart(int count)const{return count+(wallPreview.empty()?0:wallViewCount);}
+  void cacheHeatSurface() {
+    const auto &tet = view.slicer->getTetVolume();
+    view.heatEdges={};
+    using Edge = std::pair<int,int>;
+    std::array<std::set<Edge>,2> edges;
+    for (int side = 0; side < 2; ++side) {
+      const auto &faces = side ? tet.HeatSurface.Triangles : tet.Surface.Triangles;
+      for (const auto &v : faces)
+        for (int i = 0; i < 3; ++i)
+          edges[side].insert(std::minmax(v[i],v[(i+1)%3]));
+    }
+    for (int side = 0; side < 2; ++side)
+      for (const auto &e : edges[side])
+        view.heatEdges[side].push_back({e.first,e.second,view.slicerChoice == kSlicerHeat && !edges[1-side].count(e)});
+  }
+
+  void drawHeatSurface(Renderer &renderer, bool after) {
+    const auto &tet = view.slicer->getTetVolume();
+    const auto &points = tet.Surface.Positions;
+    const auto &edges = view.heatEdges[after];
+    const Color changed = after ? Color(0.0f,0.62f,0.34f,1) : Color(0.94f,0.31f,0.04f,1);
+    const auto point = [&](int i) { return Vec3(points[i].x,points[i].y,points[i].z); };
+    const auto xyz = [](const Eigen::Vector3d &v) { return Vec3(float(v.x()),float(v.y()),float(v.z())); };
+    for (const auto &e : edges) {
+      if (after && e.changed) {
+        const auto &path = tet.HeatSurface.Paths.at({e.a,e.b});
+        for (size_t i = 1; i < path.size(); ++i)
+          renderer.drawLine(xyz(path[i-1]), xyz(path[i]), changed, 3.5f);
+      } else {
+        renderer.drawLine(point(e.a), point(e.b), e.changed ? changed : Color(0.27f,0.34f,0.45f,1),
+                          e.changed ? 3.5f : 1.0f);
+      }
+    }
+  }
+    void drawQuadInput(Renderer& r,bool remeshed){
+        auto wire=[&](zObjMesh& mesh,Color color){
+            zPointArray points;zIntArray ids,sizes;
+            zFnMesh fn(mesh);fn.getVertexPositions(points);fn.getPolygonData(ids,sizes);
+            auto vertex=[&](size_t i){const auto& p=points.at(ids.at(i));return Vec3(p.x,p.y,p.z);};
+            size_t off=0;
+            for(int n:sizes){
+                for(int j=0;j<n;++j)r.drawLine(vertex(off+j),vertex(off+(j+1)%n),color,1.f);
+                off+=n;
+            }
+        };
+        wire(remeshed?input.Block:topologyBlock,Color(.21,.30,.40,1));
+        const Color top(.82,.32,.11,1);
+        if(remeshed)wire(extension,top);
+        else{
+            const auto& data=geometry.at("centralTop");
+            const auto a=readLine(data.at("contact")),b=readLine(data.at("free"));
+            for(size_t i=0;i<a.size();++i){
+                size_t j=(i+1)%a.size();
+                r.drawLine(position(a[i]),position(a[j]),top,2.f);
+                r.drawLine(position(b[i]),position(b[j]),top,2.f);
+                r.drawLine(position(a[i]),position(b[i]),top,2.f);
+            }
+        }
+    }
+    int quadViews()const{return geometry.contains("extensionRailIds")?2:0;}
     void renderView(Renderer& r){
         if(!ready)return;
         int count=displayModeCount(method);
         if(heightMode&&!moves.empty()){drawBeads();drawHeightTargets();return;}
         if(method<0||mode==0){drawInputPreview(view,scene());return;}
+        if(quadViews() && mode>=isoStart(count)){drawQuadInput(r,mode>isoStart(count));return;}
         if (mode >= count && !wallPreview.empty()) {
             if (mode == count) drawWallGapField();
             else if(mode==count+4)drawDepositedField();
@@ -442,8 +503,9 @@
         if(moves.empty())return;
         if(mode<count-5){
             if(method==kSlicerTopology){if(mode==2)drawVLoops(view,scene());else drawSectionMeshes(view,scene());}
-            else if(mode==2)drawTetWireframe(view,scene());
-            else if(mode==4){drawFailedTraces(view,scene(),r);drawTopSuccessTraces(view,scene(),r);}
+            else if(mode==2 || (method==kSlicerHeat && mode==3))drawHeatSurface(r,mode==3);
+            else if(mode==3+(method==kSlicerHeat))drawTetWireframe(view,scene());
+            else if(mode==5+(method==kSlicerHeat)){drawFailedTraces(view,scene(),r);drawTopSuccessTraces(view,scene(),r);}
             else for(const auto& ring:sections)for(size_t i=0;i<ring.size();++i)r.drawLine(position(ring[i]),position(ring[(i+1)%ring.size()]),Color(.1,.3,.9,1),1);
             return;
         }
@@ -482,17 +544,23 @@
     }
 public:
     std::string getName() const override{return "Braced corner | Global";}
+#include "AssemblyPreview.h"
     void setup() override{
         scene().setBackgroundColor(Color(1,1,1,1));scene().setShowGrid(false);scene().setShowAxes(false);
+        if(const char* root=std::getenv("ALICE_ASSEMBLY_ROOT")){
+            assemblyRoot=root;
+            loadAssembly(std::filesystem::exists(assemblyRoot/"Topology"/"Assembly_original.usdc")?1:0);
+            return;
+        }
         view.ui=std::make_unique<SimpleUI>(ISketch::input());view.ui->setTheme(SimpleUI::UITheme::Dark);
-        view.ui->addButtonGroup({"Draw frontiers (U)"},{10,661},220,26,0,penAction);
+        view.ui->addButtonGroup({"Draw frontiers (u)"},{10,661},220,26,0,penAction);
         view.ui->addSliderInt("Frontier smoothness",{10,307},176,0,100,smoothSetting);
         view.ui->addSliderInt("Allow below min (%)",{10,349},176,0,20,allowPercent);
         view.ui->addButtonGroup({"Apply","Strict"},{10,370},106,26,8,frontierAction);
         view.ui->addButtonGroup({"Import USD"},{10,440},220,26,0,importAction);
-        view.ui->addButtonGroup({"Harmonic","Topology"},{10,480},106,26,8,method);
+        view.ui->addButtonGroup({"Harmonic","Topology","Heat"},{10,480},106,26,8,method);
         seamPreview=true;
-        if(const char* rays=std::getenv("ALICE_PREVIEW_RAYS"))previewRays=std::string(rays)=="1";
+
         if(const char* h=std::getenv("ALICE_SHOW_HEIGHT"))heightMode=std::string(h)=="1";
 
         view.ui->addToggle("Outside height domain (H)",{10,242,220,30},heightMode);
@@ -502,11 +570,18 @@ public:
         try{
             wchar_t exe[32768];auto n=GetModuleFileNameW(nullptr,exe,32768);folder=std::filesystem::path(std::wstring(exe,n)).parent_path()/"stacked-input";
             const char* asset=std::getenv("ALICE_STACKED_INPUT");if(asset)load(std::filesystem::path(asset));else status="Import a V3 StackedJob USD";
-            if(const char* m=std::getenv("ALICE_STACKED_METHOD"))method=std::string(m)=="harmonic"?0:1;
-        }catch(const std::exception& e){status=e.what();std::cerr<<status<<std::endl;}
+            if(const char* m=std::getenv("ALICE_STACKED_METHOD"))method=std::string(m)=="heat"?kSlicerHeat:std::string(m)=="harmonic"?0:1;
+        }catch(const std::exception& e){status=e.what();std::cerr<<status<<std::endl;if(std::getenv("ALICE_BRACE_TEST"))std::exit(2);}
     }
     void cleanup() override{clearBeadDisplay();}
     void update(float) override{
+        if(!assemblyRoot.empty()){
+            if(assemblyTask.valid() && assemblyTask.wait_for(std::chrono::milliseconds(0))==std::future_status::ready){
+                try{assemblyMessage="Saved "+assemblyTask.get();}
+                catch(const std::exception& e){assemblyMessage=e.what();}
+            }
+            return;
+        }
         try{
             applyLocation();
             if(penAction==0){penAction=-1;togglePen();}
@@ -515,17 +590,18 @@ public:
                 const auto previous=drawings[method];
                 drawings[method]=editor.applied();
                 editor.open=false;
-                run(method==0);
+                run(isFieldSlicer(method));
                 if(editor.draft.braceCurves){
                     if(moves.empty()){
                         const std::string message=status;
                         drawings[method]=previous;
-                        run(method==0);
+                        run(isFieldSlicer(method));
                         editor.open=true;editor.hint=message;
                         return;
                     }
                     const auto saved=*drawings[method].braceCurves;
                     for(auto& other:drawings)other.braceCurves=saved;
+                    previews={};
                     saveBraceDrawing(saved);
                 }
                 if(!wallPreview.empty()){heightMode=false;mode=displayModeCount(method)+3;}
@@ -539,11 +615,19 @@ public:
                 if(frontierAction==1){allowPercent=0;smoothSetting=0;}
                 frontierAction=-1;
                 if(ready&&seamPreview&&!printExtension&&input.Settings.DoubleBoundary&&method>=0){
-                    int saved=mode;run(method==0);
+                    int saved=mode;run(isFieldSlicer(method));
                     if(!wallPreview.empty())mode=saved;
                 }else status="Choose a double-wall main block and a slicing method.";
             }
-            if(method!=lastMethod){lastMethod=method;if(ready&&method>=0)run(method==0);}
+            if(method!=lastMethod){
+                if(ready && method>=0){
+                    stashPreview(lastMethod);
+                    clearBeadDisplay();
+                    view.invalidateResults();
+                    if(!restorePreview())run(isFieldSlicer(method));
+                }
+                lastMethod=method;
+            }
             if(exportAction==0){
                 exportAction=-1;
                 if(moves.empty()){status="Slice before exporting.";return;}
@@ -555,10 +639,20 @@ public:
     bool onMousePress(int b,int s,int x,int y) override{if(editor.open){
             if(b>=0 && b<=2)ISketch::input().setMouseButton(b==0?MouseButton::Left:b==1?MouseButton::Right:MouseButton::Middle,KeyState::Released);
             editor.press(b,s,x,y);return true;
-        }return view.ui->onMousePress(b,s,x,y);}
-    bool onMouseMove(int x,int y) override{if(editor.open){editor.move(x,y);return true;}return view.ui->onMouseMove(x,y);}
+        }return view.ui && view.ui->onMousePress(b,s,x,y);}
+    bool onMouseMove(int x,int y) override{if(inspect){mapMouseX=x;mapMouseY=y;return false;}if(editor.open){editor.move(x,y);return true;}return view.ui && view.ui->onMouseMove(x,y);}
     bool onKeyPress(unsigned char key,int,int) override{
-        if(key=='u'||key=='U'){togglePen();return true;}
+        if(!assemblyRoot.empty()){
+            if(inspectKey(key))return true;
+            if(key=='r'||key=='R')computeAssembly();
+            if(key=='h'||key=='H')loadAssembly(0);
+            if(key=='t'||key=='T')loadAssembly(1);
+            if(key=='a'||key=='A')assemblyBlock=-1;
+            if(key==']')selectAssemblyBlock(1);
+            if(key=='[')selectAssemblyBlock(-1);
+            return true;
+        }
+        if(key=='u'||key=='U'){togglePen(key=='U');return true;}
         if(editor.open){editor.key(key);showWallEdges=editor.showEdges;return true;}
         if(method<0)return false;
         if(key=='f'||key=='F'){showWallEdges=!showWallEdges;return true;}
@@ -567,11 +661,6 @@ public:
             faceInspector.select(layer,moves.at(layer));faceInspector.step(key==']');return true;
         }
         if((key=='n'||key=='N')&&!moves.empty()){showAxes=!showAxes;heightMode=false;mode=count-3;return true;}
-        if((key=='r'||key=='R')&&method!=kSlicerTopology&&canToggleRays&&seamPreview&&ready){
-            previewRays=!previewRays;
-            lastMethod=-1; // rebuild, including candidate selection and lateral correction
-            return true;
-        }
         if(key=='h'||key=='H'){heightMode=!heightMode;return true;}
         if((key=='b'||key=='B')&&seamPreview&&!moves.empty()){
             for(size_t i=1;i<=moves.size();++i){
@@ -592,7 +681,7 @@ public:
 
         if(key=='k'||key=='K'){
             int mesh=count-4,idx=heightMode?mesh+1:mode+(mode>mesh);
-            const int cycleSize=isoStart(count)+1;
+            const int cycleSize=isoStart(count)+1+quadViews();
             idx=(idx+cycleSize+(key=='k'?1:-1))%cycleSize;heightMode=idx==mesh+1;
             mode=idx<=mesh?idx:idx-1;return true;
         }
@@ -600,20 +689,23 @@ public:
         return false;
     }
     void draw(Renderer& r,Camera&) override{
-        if(editor.open){editor.draw(r,method,previewRays);return;}
+        if(!assemblyRoot.empty()){drawAssembly(r);return;}
+        if(editor.open){editor.draw(r,method);return;}
         glMatrixMode(GL_MODELVIEW);glPushMatrix();
         if(inputLocation)glMultMatrixd(displayFrame.matrix().data());
         renderView(r);if(showWallEdges&&guidanceView())drawWallEdges();if(ready)drawSlotAnchor(view,scene(),r);
         glMatrixMode(GL_MODELVIEW);glPopMatrix();r.setColor(Color(.08,.09,.12,1));r.drawString(getName(),10,28);
         int count=displayModeCount(method);
         std::string name=displayModeName(method,mode);
-        const bool wallView = mode >= count && !wallPreview.empty();
-        const int cycleSize=isoStart(count)+1;
+        const bool wallView = mode >= count && mode<isoStart(count) && !wallPreview.empty();
+        if(quadViews() && mode>=isoStart(count))name=mode==isoStart(count)?"Original body and extension":"QuadRemesh body and extension";
+        if(quadViews() && mode==1)name="QuadRemesh body | FaceTags";
+        const int cycleSize=isoStart(count)+1+quadViews();
         if (wallView) name = wallViewName(mode - count);
         const bool drawn=wallPreview.drawing.complete();
         if(wallView && drawn && mode>=count+2)
             name=mode==count+2?"Drawn frontiers and isolines":mode==count+3?"Drawn frontiers and partial paths":"Deposited heights";
-        if(method==0&&mode==3)name="Harmonic wall sections";
+        if(isFieldSlicer(method)&&mode==4+(method==kSlicerHeat))name="Wall sections";
         if(method>=0&&mode==count-1)name=bodyFieldChart?"FaceTag ownership and feature points":"Width ownership per layer";
         if(method>=0&&mode==count-2)name="Raw course per layer";
         if(heightMode&&!moves.empty())r.drawString("Target heights on print mesh | All courses | H to close",10,50);
@@ -626,9 +718,9 @@ public:
             r.drawString("Brace pairs, max height error in mm (keep/skip): "+moves[layer].trimReview,10,138);
         if(mode>=count-3 && mode<count && layer>=0 && size_t(layer)<moves.size() && !moves[layer].localReview.empty())
             r.drawString(moves[layer].localReview,10,158);
-        if(seamPreview && method>=0)r.drawString("Preview only | N: TCP axes | P: wall pair | B: brace partial | u: body divisions | T: highest wall pair",10,184);
+        if(seamPreview && method>=0)r.drawString("Preview only | N: TCP axes | P: wall pair | B: brace partial | u: body divisions | U: extension | T: highest wall pair",10,184);
         if(heightMode&&!moves.empty()){
-            auto number=[](double v){std::ostringstream out;out<<v;return out.str();};r.drawString("Blue <"+number(input.Settings.LayerSpacing)+" mm: "+std::to_string(lowCount)+" | Orange >"+number(2.*input.Settings.LayerSpacing)+" mm: "+std::to_string(highCount)+(method==kSlicerTopology?"":canToggleRays&&!previewRays?" | Support unchecked":" | Magenta no ray hit: "+std::to_string(unmeasuredCount))+" | Total: "+std::to_string(targetCount),10,209);
+            auto number=[](double v){std::ostringstream out;out<<v;return out.str();};r.drawString("Blue <"+number(input.Settings.LayerSpacing)+" mm: "+std::to_string(lowCount)+" | Orange >"+number(2.*input.Settings.LayerSpacing)+" mm: "+std::to_string(highCount)+" | Total: "+std::to_string(targetCount),10,209);
         }
         if (wallView && !heightMode && drawn){
             r.drawString("Exact spline preview | Height and support are diagnostic | H for out-of-range points",10,114);
@@ -640,7 +732,7 @@ public:
             else if (mode == count + 2)
                 r.drawString("Thin: height contours | Thick: constrained return plan | Gaps: no feasible pair",10,114);
             else if(mode==count+4){
-                r.drawString("After | Cyan: partial | Navy: actual returns | Orange: high | Blue: low"+std::string(method==kSlicerTopology?"":canToggleRays&&!previewRays?" | Support unchecked":" | Magenta: unsupported"),10,114);
+                r.drawString("After | Cyan: partial | Navy: actual returns | Orange: high | Blue: low",10,114);
                 r.drawString("Below "+std::to_string(lowCount)+" | Above "+std::to_string(highCount)+" | Total "+std::to_string(targetCount),10,136);
             }else
                 r.drawString("Dots: accepted return locations | Breaks: no accepted return | Grey: outer partial paths",10,114);

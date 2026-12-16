@@ -22,6 +22,15 @@ void mark(Move& move,Provider chartAt,std::vector<size_t>& added){
         const auto& a=targets[j];const auto& b=targets[j+1];
         remap[j]=out.size();out.push_back(a);
         const bool outer=outerTrack(b);
+        // Body wall samples already carry the incoming edge's design
+        // strip. At concave corners nearest-field probes can alternate
+        // between two tags several times along a single rounded turn.
+        if(outer && move.role=="lower" && b.wallTag>=3){
+            owners.push_back(b.wallTag);
+            out.back().outgoingFaceTag=b.wallTag;
+            out.back().outgoingInnerOwner=0;
+            continue;
+        }
         if(!outer&&!innerFieldStroke(b.role)){
             owners.push_back(0);out.back().outgoingFaceTag=out.back().outgoingInnerOwner=0;continue;
         }

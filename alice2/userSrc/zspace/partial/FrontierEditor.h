@@ -37,6 +37,23 @@ struct FrontierEditor {
         if(!extensionMode)return draft;
         Drawing body=bodyDrawing;body.braceCurves->extension=draft.braceCurves->json();return body;
     }
+    void beginExtension(const Drawing& body,const std::vector<centralTop::ExtensionRow>& chart,double nominal){
+        *this=FrontierEditor{};bodyDrawing=body;extensionMode=true;target=nominal;
+        seamCourses::BraceCurveSet curves;
+        for(size_t i=0;i<chart.size();++i){
+            const auto& section=chart[i];auto& row=rows.emplace_back();
+            extent=std::max(extent,row.half=section.half);
+            for(size_t level=0;level<section.reaches.size()&&level<2;++level){
+                const auto& pair=section.reaches[level];
+                if(pair[0]<=0 || pair[1]<=0)continue;
+                for(int side=0;side<2;++side)curves.levels[level][side].push_back({Drawing::row(i+1,chart.size()),pair[side]});
+            }
+        }
+        curves.supportReturn=curves.levels[0][0].empty();
+        inputCurves=curves;
+        draft.braceCurves=body.braceCurves->extension.is_null()?curves:seamCourses::BraceCurveSet::read(body.braceCurves->extension);
+        open=extent>0;
+    }
     bool fixedFar()const{return !extensionMode && draft.braceCurves&&draft.braceCurves->supportReturn;}
     void selectLevel(int level){
         editLevel=fixedFar()?1:level;
@@ -175,7 +192,7 @@ struct FrontierEditor {
     static std::string fmt(double x){
         std::ostringstream os;os<<std::fixed<<std::setprecision(2)<<x;return os.str();
     }
-    void draw(Renderer& r,int method,bool rays){
+    void draw(Renderer& r,int method){
         GLint vp[4];glGetIntegerv(GL_VIEWPORT,vp);
         int w=vp[2],h=vp[3];mid=w*.5;bottom=std::max(top+10.,h-94.);
         scale=std::max(1.,mid-63.)/extent;
@@ -282,7 +299,7 @@ struct FrontierEditor {
         }
         glPopMatrix();glMatrixMode(GL_PROJECTION);glPopMatrix();glMatrixMode(GL_MODELVIEW);glPopAttrib();
         r.setColor(Color(.07,.13,.21,1));
-        r.drawString(std::string("FRONTIERS   /   ")+(method?"Topology":"Harmonic")+"   /   "+
+        r.drawString(std::string("FRONTIERS   /   ")+(method==kSlicerHeat?"Heat":method?"Topology":"Harmonic")+"   /   "+
             (extensionMode?"Extension divisions":draft.braceCurves?"Body divisions":manual?"Drawn":"Auto"),24,37);
         const char* labels[]={"Undo","Clear",draft.braceCurves?"Reset":"Auto","Cancel","Apply"};
         for(int j=0;j<5;++j)r.drawString(labels[j],w-472+94*j,37);
@@ -307,8 +324,7 @@ struct FrontierEditor {
             if(std::isfinite(g))info="Interval "+std::to_string(i+1)+"   /   "+fmt(x)+" mm from seam   /   Gap "+fmt(g)+" mm";
         }
         r.drawString(hint.empty()?info:hint,24,h-39);
-        if(!extensionMode)r.drawString(std::string(method==kSlicerTopology?"":rays?"Rays on":"Support unchecked")+
-            (fixedFar()?"  |  Plum: fixed extension support   Green: drawn division 3":
-                        "  |  Plum: farther return   Green: nearer return")+"   Dots: brace junctions   F: wall edges",24,h-15);
+        if(!extensionMode)r.drawString(std::string(fixedFar()?"Plum: fixed extension support   Green: drawn division 3":
+                        "Plum: farther return   Green: nearer return")+"   Dots: brace junctions   F: wall edges",24,h-15);
     }
 };

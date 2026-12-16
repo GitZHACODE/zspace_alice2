@@ -302,7 +302,7 @@ Color SlicerState::faceTagColor(int tag) {
 const zSpace::zTsField::FaceTagSource *SlicerState::faceTagSource(int layer) const {
     const std::vector<zSpace::zTsField::FaceTagSource> *sources=nullptr;
     if(this->slicerChoice==kSlicerTopology && this->topoSlicer)sources=&this->topoSlicer->getFaceTagSources();
-    if(this->slicerChoice==kSlicerHarmonic && this->slicer)sources=&this->slicer->getFaceTagSources();
+    if(isFieldSlicer(this->slicerChoice) && this->slicer)sources=&this->slicer->getFaceTagSources();
     return sources && layer>=0 && layer<int(sources->size())?&(*sources)[layer]:nullptr;
 }
 void SlicerState::drawFieldPrintPaths(Renderer& renderer)
@@ -363,20 +363,20 @@ void SlicerState::drawTopologyFieldMinimap(Renderer& renderer)
 // Raw and sampled inspectors share the selected layer (up/down arrows).
 bool SlicerState::isLayerInspectorMode() const
 {
-    return (this->slicerChoice == kSlicerHarmonic && this->slicer && this->displayMode >= kHarmonicModeCount - 3) ||
+    return (isFieldSlicer(this->slicerChoice) && this->slicer && this->displayMode >= displayModeCount(this->slicerChoice) - 3) ||
            (this->slicerChoice == kSlicerTopology && this->topoSlicer && this->displayMode >= kTopologyModeCount - 3);
 }
 
 zSpace::zSlicer* SlicerState::activeSlicer() const
 {
-    if (this->slicerChoice == kSlicerHarmonic) return this->slicer.get();
+    if (isFieldSlicer(this->slicerChoice)) return this->slicer.get();
     if (this->slicerChoice == kSlicerTopology) return this->topoSlicer.get();
     return nullptr;
 }
 
 int SlicerState::printSectionOffset() const
 {
-    if(this->slicerChoice==kSlicerHarmonic&&this->slicer)return this->slicer->getPrintSectionOffset();
+    if(isFieldSlicer(this->slicerChoice)&&this->slicer)return this->slicer->getPrintSectionOffset();
     if(this->slicerChoice==kSlicerTopology&&this->topoSlicer)return this->topoSlicer->getPrintSectionOffset();
     return 0;
 }
@@ -387,7 +387,7 @@ int SlicerState::inspectorLayerCount() const
 {
     if(this->displayMode==displayModeCount(this->slicerChoice)-1 && activeSlicer())
         return static_cast<int>(activeSlicer()->getPrintPaths3D().size());
-    if (this->slicerChoice == kSlicerHarmonic && this->slicer) return (std::max)(0,static_cast<int>(this->slicer->getPathFields().size())-printSectionOffset());
+    if (isFieldSlicer(this->slicerChoice) && this->slicer) return (std::max)(0,static_cast<int>(this->slicer->getPathFields().size())-printSectionOffset());
     if (this->slicerChoice == kSlicerTopology && this->topoSlicer) return (std::max)(0,static_cast<int>(this->topoSlicer->getPathFields().size())-printSectionOffset());
     return 0;
 }
@@ -415,7 +415,7 @@ void SlicerState::cacheRawContourLayer(int layer)
             const_cast<zSpace::zObjMesh&>(sections[section]), heights, this->rawContours3D[layer], layer);
     };
     bool ok = false;
-    if (this->slicerChoice == kSlicerHarmonic && this->slicer && static_cast<size_t>(section) < this->slicer->getVertexLayerHeights().size())
+    if (isFieldSlicer(this->slicerChoice) && this->slicer && static_cast<size_t>(section) < this->slicer->getVertexLayerHeights().size())
         ok = extract(*this->slicer, &this->slicer->getVertexLayerHeights()[section]);
     else if (this->slicerChoice == kSlicerTopology && this->topoSlicer) ok = extract(*this->topoSlicer, &this->topoSlicer->getVertexLayerHeights());
     if (!ok) {this->rawContours2D[layer].clear();this->rawContours3D[layer].clear();std::cerr << "Raw contour extraction failed on layer " << layer << std::endl;return;}
@@ -489,7 +489,7 @@ void SlicerState::drawLayerInspector(Renderer& renderer, bool raw, bool faceTags
         (l < static_cast<int>(layers2D.size())) ? &layers2D[l] : nullptr;
     const std::string label = std::string(raw ? "Raw contour (layer " : "Sampled path (layer ") + std::to_string(l) + ")";
     const int section=l+printSectionOffset();
-    if (this->slicerChoice == kSlicerHarmonic && this->slicer) {
+    if (isFieldSlicer(this->slicerChoice) && this->slicer) {
         const auto& pathFields = this->slicer->getPathFields();
         const auto& widthFields = this->slicer->getWidthFields();
         if (section < static_cast<int>(pathFields.size()) && section < static_cast<int>(widthFields.size()))

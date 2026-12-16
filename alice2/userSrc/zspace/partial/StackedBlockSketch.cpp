@@ -10,6 +10,9 @@
 
 #include <sketches/SketchRegistry.h>
 #include <zspace/slicing.h>
+#include <zspace/zToolsets/fabrication/slicing/assembly/AssemblyUSD.h>
+#include <mutex>
+#include <zspace/zToolsets/fabrication/slicing/utils/PreparedField.h>
 #include <zspace/zToolsets/fabrication/slicing/utils/IO.h>
 #include <nlohmann/json.hpp>
 #include <filesystem>
@@ -30,6 +33,9 @@
 #undef near
 #undef far
 
+#ifdef ALICE2_PARTIAL_LAYER
+namespace assemblyBatch {int run(std::filesystem::path,std::filesystem::path,std::string,int);}
+#endif
 using namespace alice2;
 using namespace zSpace;
 using namespace alice2::slicer;
@@ -47,8 +53,21 @@ struct WallCourse { Point from,to; double width; bool onBrace; };
 #include "FrontierUSD.h"
 #include "SeamCourses.h"
 #include "PeakWallCourses.h"
+struct StageTimer {
+    using Clock=std::chrono::steady_clock;
+    bool enabled=std::getenv("ALICE_SLICE_TIMING")!=nullptr;
+    Clock::time_point start=Clock::now();
+    void step(const char* name){
+        if(!enabled)return;
+        const auto end=Clock::now();
+        std::cout<<"[stage] "<<name<<" "<<std::chrono::duration<double,std::milli>(end-start).count()<<std::endl;
+        start=end;
+    }
+};
 #include "SurfaceWallCourses.h"
-#include "FaceSampleSupport.h"
+#include "CentralTop.h"
+#include "ReceivingStrip.h"
+#include "BedTransition.h"
 #include "CourseMinimap.h"
 #include "FrontierEditor.h"
 #include "FaceTagInspector.h"
@@ -66,7 +85,7 @@ class StackedBlockSketch : public ISketch {
     int smoothSetting=85,allowPercent=0,frontierAction=-1;
     int appliedSmooth=85,appliedAllowance=0;
     FrontierEditor editor;
-    std::array<seamCourses::FrontierDrawing,2> drawings;
+    std::array<seamCourses::FrontierDrawing,3> drawings;
     std::optional<seamCourses::BraceCurveSet> inputBraceCurves;
     static std::filesystem::path curveFile(std::filesystem::path inputFile){
         return inputFile.replace_extension(".insertion-curves.json");
@@ -106,16 +125,22 @@ class StackedBlockSketch : public ISketch {
     static bool containsBrace(const Move& m){
         return m.role=="partial"&&std::any_of(m.targets.begin(),m.targets.end(),[](const auto& t){return t.role=="brace_partial";});
     }
-    void togglePen(){
+    std::vector<centralTop::ExtensionRow> extensionRows;
+    void togglePen(bool extension=false){
         if(editor.open){editor.open=false;return;}
-        if(!canToggleRays || !seamPreview || wallPreview.empty() || method<0){
+        if(!seamPreview || wallPreview.empty() || method<0){
             status="Slice a double-wall main block first.";return;
+        }
+        if(extension){
+            if(!drawings[method].braceCurves || extensionRows.empty()){status="Slice the extension first.";return;}
+            editor.beginExtension(drawings[method],extensionRows,input.Settings.LayerSpacing);
+            return;
         }
         editor.begin(wallPreview,input.Settings.LayerSpacing,sections,wallRails,wallFolds);
         editor.inputCurves=inputBraceCurves;
         editor.showEdges=showWallEdges;
     }
-    bool previewRays=false, canToggleRays=false;
+    static constexpr bool previewRays=false;
     bool seamPreview=false,shownSeamPreview=false,localExtension=false,shownExtension=false;
     Eigen::Affine3d sourceFrame=Eigen::Affine3d::Identity(),displayFrame=Eigen::Affine3d::Identity();
     bool hasSourceFrame=false,inputLocation=false,shownAtInput=false;
@@ -155,7 +180,44 @@ class StackedBlockSketch : public ISketch {
         d.lpstrFilter=L"USD ASCII (*.usda)\0*.usda\0";d.lpstrDefExt=L"usda";d.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);
         return (save?GetSaveFileNameW(&d):GetOpenFileNameW(&d))?std::filesystem::path(name):std::filesystem::path();
     }
-    void load(const std::filesystem::path& selected){clearBeadDisplay();drawings={};editor={};
+    // GPU lists depend on the active scene. Only transfer CPU data.
+    struct SavedPreview {
+        SlicerResult solver;
+        std::vector<Move> paths;
+        Job strokes;
+        surfaceWall::BodyFieldChart chart;
+        seamCourses::WallFrontierPreview frontier;
+        Rings cuts,rails;
+        std::vector<Rings> folds;
+        std::vector<centralTop::ExtensionRow> rows;
+        std::string summary;
+        int smooth,allowance;
+    };
+    std::array<std::unique_ptr<SavedPreview>,3> previews;
+    void stashPreview(int id){
+        if(id<0||moves.empty())return;
+        previews.at(id)=std::make_unique<SavedPreview>(SavedPreview{
+            std::move(static_cast<SlicerResult&>(view)),std::move(moves),std::move(raw),
+            std::move(bodyFieldChart),std::move(wallPreview),std::move(sections),std::move(wallRails),
+            std::move(wallFolds),std::move(extensionRows),comparisonStatus,appliedSmooth,appliedAllowance});
+    }
+    bool restorePreview(){
+        auto cached=std::move(previews.at(method));
+        if(!cached||cached->smooth!=smoothSetting||cached->allowance!=allowPercent)return false;
+        static_cast<SlicerResult&>(view)=std::move(cached->solver);
+        view.slicerChoice=method;
+        moves=std::move(cached->paths);raw=std::move(cached->strokes);
+        bodyFieldChart=std::move(cached->chart);wallPreview=std::move(cached->frontier);
+        sections=std::move(cached->cuts);wallRails=std::move(cached->rails);
+        wallFolds=std::move(cached->folds);extensionRows=std::move(cached->rows);
+        appliedSmooth=cached->smooth;appliedAllowance=cached->allowance;
+        clearBeadDisplay();makeBeads(moves,beads);
+        mode=displayModeCount(method)-4;layer=0;
+        comparisonStatus=status=cached->summary;
+        std::cout<<"Restored partial preview "<<method<<std::endl;
+        return true;
+    }
+    void load(const std::filesystem::path& selected){previews={};clearBeadDisplay();drawings={};editor={};
         ready=false;moves.clear();raw.clear();wallRails.clear();wallFolds.clear();wallPreview={};cachedLayer=-1;mode=layer=0;method=lastMethod=-1;
         view.slicer.reset();view.topoSlicer.reset();
         USDdoc doc;doc.open(selected.string());geometry=nlohmann::json::parse(doc.readString("/StackedJob","railData"));
@@ -201,6 +263,19 @@ class StackedBlockSketch : public ISketch {
                 upper["faces"].push_back(zIntArray(ids.begin()+offset,ids.begin()+offset+4));offset+=4;
             }
         }
+        if(geometry.contains("extensionRailIds")){
+            const auto points=readLine(upper.at("points"));
+            auto& rails=geometry.at("centralTop")["meshRails"];
+            rails=nlohmann::json::array();
+            for(const auto& ids:geometry.at("extensionRailIds")){
+                nlohmann::json rail=nlohmann::json::array();
+                for(size_t id:ids){
+                    const auto& p=points.at(id);
+                    rail.push_back({p.x(),p.y(),p.z()});
+                }
+                rails.push_back(rail);
+            }
+        }
         readBaselineInput(selected,doc,input);
         source=selected;view.inputMesh=input.Block;view.faceTags=input.FaceTags;view.faceWidthIds=input.FaceWidthIds;
         view.settings=input.Settings;view.bracingGraph=input.Bracing;view.topBracingGraph=input.TopBracing;
@@ -227,14 +302,16 @@ class StackedBlockSketch : public ISketch {
         return band.str();
     }
     void run(bool harmonic) {
-        canToggleRays=false;bodyFieldChart={};
+        extensionRows.clear();bodyFieldChart={};
         const size_t rayStart=domain::RayTree::queries;
         try {
-            moves.clear();raw.clear();wallRails.clear();wallFolds.clear();wallPreview={};mode=layer=0;clearLayerFields();
+            sections.clear();moves.clear();raw.clear();wallRails.clear();wallFolds.clear();wallPreview={};mode=layer=0;clearLayerFields();
             const auto started=std::chrono::steady_clock::now();
+            StageTimer timing;
             auto block=input;
-            if(!harmonic){block.Block=topologyBlock;block.FaceTags=topologyTags;block.FaceWidthIds=topologyWidths;}
-            view.slicerChoice=harmonic?kSlicerHarmonic:kSlicerTopology;
+            // Keep the indexed control cage for authored rail and width lookups.
+            block.Block=topologyBlock;block.FaceTags=topologyTags;block.FaceWidthIds=topologyWidths;
+            view.slicerChoice=method;
             Rings columns;for(const auto& rail:geometry["columns"])columns.push_back(readLine(rail));
             wallRails=columns;
             // Build the wall frontier on the same slice charts as the
@@ -248,18 +325,17 @@ class StackedBlockSketch : public ISketch {
                     const auto& settings=block.Settings;
                     const double rib=zTsField::printedWidth(settings.BracingWidth,false,settings.DoubleBoundary,settings.OverlapWidth);
                     receivingGeometry=receivingBraceGuides(geometry,upper,cap,rib,settings.OverlapWidth);
-                    if(const auto& curves=drawings[harmonic?0:1].braceCurves)
+                    if(const auto& curves=drawings[method].braceCurves)
                         (*receivingGeometry)["insertionCurves"]=curves->json();
                 }
                 const auto* routeGeometry=receivingGeometry?&*receivingGeometry:(braced?&geometry:nullptr);
 
-                canToggleRays=false;previewRays=false;
                 if(columns.size()<3 || block.Settings.BoundaryWidth.empty() ||
                    !(block.Settings.LayerSpacing>0) || !std::isfinite(block.Settings.LayerSpacing) ||
                    !(block.PrintSettings.ResampleLength>0) || !(block.PrintSettings.InnerResampleLength>0))
                     throw std::runtime_error("Invalid double-wall settings");
                 appliedSmooth=smoothSetting;appliedAllowance=allowPercent;
-                if(seamPreview)wallPreview.drawing=drawings[harmonic?0:1];
+                if(seamPreview)wallPreview.drawing=drawings[method];
                 wallPreview.smooth=appliedSmooth/100.;
                 wallPreview.allowance=seamPreview?block.Settings.LayerSpacing*appliedAllowance/100.:0.;
                 surfaceWall::BodyFaceLabel bodyFaceTag;
@@ -271,14 +347,28 @@ class StackedBlockSketch : public ISketch {
                 if (harmonic) {
                     view.slicer=std::make_unique<HarmonicSlicer>();
                     auto& op=*view.slicer;
+                    op.setUseHeatField(method==kSlicerHeat);
+                    op.setIntrinsicHeat(true);
                     op.setSettings(block.Settings);
-                    op.setInputMesh(block.Block,solverFaceTags(block.FaceTags),block.FaceWidthIds);
+                    op.setInputMesh(input.Block,input.FaceTags,input.FaceWidthIds);
                     op.setSlotAnchor(block.StartPoint);
-                    if (!op.computeBasicStructure() || !op.computeHarmonicField() ||
-                        !op.computeVolumetricParameterization() || !op.computeContours())
-                        throw std::runtime_error(op.getStatus());
-                    rebuildTetWireGraph(view,scene());
-                    surfaceWall::build(op,columns,block,paths,result,seamPreview,&wallPreview,sections,previewRays,routeGeometry,&wallFolds,&bodyFaceTag,&chart,&bodyFaceMap,&bodyInnerFace);
+                    timing.step("setup");
+                    if(!op.computeBasicStructure())throw std::runtime_error(op.getStatus());
+                    timing.step("structure_and_distances");
+                    if(timing.enabled)std::cout<<"[size] tets="<<op.getTetVolume().Volumes.size()<<std::endl;
+                    if(!op.computeHarmonicField())throw std::runtime_error(op.getStatus());
+                    timing.step("scalar_field");
+                    if(!op.computeVolumetricParameterization())throw std::runtime_error(op.getStatus());
+                    timing.step("volume_uv");
+                    const auto* option=std::getenv("ALICE_HARMONIC_FIXED_LEVELS");
+                    const bool fixed=(!option || std::string(option)=="1") && block.Settings.PrintLayerCount==0 &&
+                        method!=kSlicerHeat && braced && routeGeometry->contains("insertionCurves");
+                    const size_t nominal=fixed?surfaceWall::nominalIntervals(op):0;
+                    if(!nominal && !op.computeContours())throw std::runtime_error(op.getStatus());
+                    timing.step("native_sections");
+                    rebuildTetWireGraph(view,scene());cacheHeatSurface();
+                    timing.step("display_geometry");
+                    surfaceWall::build(op,columns,block,paths,result,seamPreview,&wallPreview,sections,previewRays,routeGeometry,&wallFolds,&bodyFaceTag,&chart,&bodyFaceMap,&bodyInnerFace,{},nominal);
                 } else {
                     view.topoSlicer=std::make_unique<TopologySlicer>();
                     auto& op=*view.topoSlicer;
@@ -290,19 +380,22 @@ class StackedBlockSketch : public ISketch {
                         throw std::runtime_error(op.getStatus());
                     surfaceWall::build(op,columns,block,paths,result,seamPreview,&wallPreview,sections,previewRays,routeGeometry,&wallFolds,&bodyFaceTag,&chart,&bodyFaceMap,&bodyInnerFace);
                 }
+                timing.step("body_total");
                 const bool curveMode=routeGeometry&&routeGeometry->contains("insertionCurves");
                 const auto activeCurves=curveMode?seamCourses::BraceCurveSet::read(routeGeometry->at("insertionCurves")):seamCourses::BraceCurveSet{};
                 const bool supportReturn=curveMode&&activeCurves.supportReturn;
-                const int topCount=0;
+                const int topCount=braced?centralTop::append(paths,result,geometry,block,previewRays,
+                    curveMode?&wallPreview.drawnBodyAxes:nullptr,supportReturn,curveMode,&activeCurves.extension,
+                    &extensionRows,seamCourses::junctionBraceRails(*routeGeometry)):0;
+                timing.step("extension");
                 if(bodyFaceTag){
-                    const bool direct=curveMode && !previewRays;
-                    const Move first=direct?result.front():Move{};
+                    const bool direct=curveMode;
                     auto changed=direct?std::vector<std::vector<size_t>>(result.size()):
                         frontierUSD::segmentFaceChanges(result,geometry,block,bodyFaceTag,bodyFaceMap,bodyInnerFace,false);
                     // Resolve the mutable chart cache on this thread. Each
                     // constant-fraction full then owns an immutable query.
                     std::vector<frontierUSD::FaceFieldChart> fullCharts(result.size());
-                    if(harmonic && direct){
+                    if(direct){
                         for(size_t i=0;i<result.size();++i){
                             const auto& m=result[i];
                             if(m.role!="lower" || m.targets.empty())continue;
@@ -321,7 +414,7 @@ class StackedBlockSketch : public ISketch {
                     for(size_t i=0;i<result.size();++i){
                         if(fullCharts[i].owner)continue;
                         auto& m=result[i];
-                        if(direct && i && !frontierUSD::targetInterpolation::full(m))continue;
+                        if(direct && !frontierUSD::targetInterpolation::full(m))continue;
                         if(m.role=="extension"||m.role=="extension_partial"){
                             auto upperChart=frontierUSD::UpperFeatureField(geometry,m,block).chart();
                             frontierUSD::originalFeatures::mark(m,[&](double){return upperChart;},changed[i]);
@@ -329,29 +422,34 @@ class StackedBlockSketch : public ISketch {
                             frontierUSD::originalFeatures::mark(m,[&](double f){return chart(i,f);},changed[i]);
                         }
                     }
+                    timing.step("feature_points");
                     if(direct){
                         const bool seat=activeCurves.extension.is_null() && routeGeometry && !seamCourses::junctionBraceRails(*routeGeometry).empty();
-                        frontierUSD::targetInterpolation::generate(result,first,block,seat,nullptr);
+                        receivingStrip::Fit strip;
+                        const bool fit=harmonic && method!=kSlicerHeat && supportReturn && geometry.contains("centralTop") &&
+                            activeCurves.levelCount()==1 && !std::getenv("ALICE_DISABLE_STRIP_FIT");
+                        frontierUSD::targetInterpolation::generate(result,block,seat,nullptr,[&](const auto& plans){
+                            bedTransition::apply(plans,columns,block.Settings.LayerSpacing);
+                            if(fit && !strip.prepare(plans,geometry.at("centralTop"),block.Settings.OverlapWidth))
+                                std::cout<<"[strip] incompatible receiving strip, retained native paths"<<std::endl;
+                        });
+
                     }
                     else frontierUSD::matchFullCounts(result,changed);
-                    if(previewRays){
-                        auto& mesh=harmonic?view.slicer->getIsoMeshes():view.topoSlicer->getIsoMeshes();
-                        auto& flat=harmonic?view.slicer->getIsoMeshes2D():view.topoSlicer->getIsoMeshes2D();
-                        const surfaceWall::Section bed(mesh.front(),flat.front(),columns);
-                        checkFaceSampleSupport(result,changed,bed.facets,block.Settings.LayerSpacing,curveMode);
-                    }
                 }
                 else frontierUSD::markOuterFaceChanges(result,block.Block,block.FaceTags,geometry);
+                timing.step("final_sampling");
                 clearBeadDisplay();
                 bodyFieldChart=std::move(chart);
                 makeBeads(result,beads);
+                timing.step("print_mesh");
                 std::cout<<"Compute ms "<<std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count()<<std::endl;
                 const auto full=std::count_if(result.begin(),result.end(),[](const auto& move){return move.role=="lower";});
                 const auto braceCount=std::count_if(result.begin(),result.end(),isBracePartial);
                 const auto topPartials=std::count_if(result.begin(),result.end(),[](const Move& m){return m.role=="extension_partial";});
                 size_t unsupported=0;
                 for (const auto& move:result) unsupported+=move.unsupported.size();
-                status=(harmonic?"Harmonic ARAP":"Topology unroll")+std::string(" | ")+std::to_string(full)+
+                status=(method==kSlicerHeat?"Heat ARAP":harmonic?"Harmonic ARAP":"Topology unroll")+std::string(" | ")+std::to_string(full)+
                        " full + "+std::to_string(result.size()-full-braceCount-topCount-topPartials)+" wall pairs";
                 if(topCount)status+=" | top "+std::to_string(topCount)+" full + "+std::to_string(topPartials)+" partial";
                 if(braced){
@@ -380,7 +478,6 @@ class StackedBlockSketch : public ISketch {
                         std::cout<<std::endl;
                     }
                 }
-                if(harmonic && canToggleRays) status+=previewRays?" | Rays on (R)":" | Rays off (R) - support unchecked";
 
                 if (unsupported) status+=" | "+std::to_string(unsupported)+" unsupported TCPs";
                 if (seamPreview) status="PREVIEW | "+status+" | preview USDA";
@@ -390,8 +487,15 @@ class StackedBlockSketch : public ISketch {
                 mode=displayModeCount(method)-4;
                 std::cout<<status<<std::endl;
                 if(braced && std::getenv("ALICE_BRACE_TEST")){
+                    if(std::getenv("ALICE_TEST_CACHE")){
+                        stashPreview(method);
+                        if(!restorePreview())throw std::runtime_error("Preview cache miss");
+                        togglePen(true);
+                        if(!editor.open)throw std::runtime_error("Extension editor unavailable");
+                        editor.open=false;
+                    }
                     if(const char* dest=std::getenv("ALICE_BRACE_EXPORT"))exportToolpath(dest);
-                    std::ofstream out(folder.parent_path()/(harmonic?"check-harmonic.tsv":"check-topology.tsv"));
+                    std::ofstream out(folder.parent_path()/(method==kSlicerHeat?"check-heat.tsv":harmonic?"check-harmonic.tsv":"check-topology.tsv"));
                     out<<std::setprecision(14);
                     for(auto& m:moves)for(auto& t:m.targets)out<<m.layer<<' '<<m.role<<' '<<t.role<<' '<<t.p.transpose()<<' '<<t.axis.transpose()<<' '<<t.height<<' '<<t.width<<'\n';
                     out.close();
@@ -406,7 +510,7 @@ class StackedBlockSketch : public ISketch {
     }
     void exportToolpath(const std::filesystem::path& file){
         frontierUSD::save(file,source,moves,beads,inputLocation?&sourceFrame:nullptr,
-            seamPreview,canToggleRays&&previewRays,wallPreview.drawing.complete()||bool(wallPreview.drawing.braceCurves),int(wallPreview.skipped.size()),
+            seamPreview,false,wallPreview.drawing.complete()||bool(wallPreview.drawing.braceCurves),int(wallPreview.skipped.size()),
             wallPreview.drawing.braceCurves?wallPreview.drawing.braceCurves->json():nlohmann::json(nullptr));
         status=std::string(seamPreview?"Saved preview only | ":"Saved toolpath | ")+file.filename().string();
     }
@@ -414,3 +518,6 @@ class StackedBlockSketch : public ISketch {
 };
 }
 ALICE2_REGISTER_SKETCH_AUTO(StackedBlockSketch)
+#ifdef ALICE2_PARTIAL_LAYER
+#include "AssemblyBatch.h"
+#endif

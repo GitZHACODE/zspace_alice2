@@ -347,6 +347,9 @@ group_sources_by_folder("Source Files" "${ALICE2_SOURCES}")
 group_sources_by_folder("Header Files" "${ALICE2_HEADERS}")
 
 add_executable(alice2 ${ALICE2_SOURCES} ${ALICE2_HEADERS})
+if(ALICE2_PARTIAL_LAYER AND ALICE2_WITH_ZSPACE_CORE)
+    target_compile_definitions(alice2 PRIVATE ALICE2_PARTIAL_LAYER)
+endif()
 
 target_precompile_headers(alice2 PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/core/pch.h>")
 
