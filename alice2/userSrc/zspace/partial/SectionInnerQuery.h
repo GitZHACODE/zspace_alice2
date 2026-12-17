@@ -41,6 +41,7 @@ inline std::vector<InnerTrace> innerTraces(const Move& m,int closingOwner=0){
 class SectionInnerQuery {
     struct Span {Point a,d;double inv;int owner;};
     std::vector<Span> contour,walls,outerContour;
+    PathBounds innerBounds,outerBounds;
     static Span span(const Point& a,const Point& b,int owner){
         Point d=b-a;return {a,d,1./std::max(1.e-20,d.squaredNorm()),owner};
     }
@@ -49,12 +50,15 @@ class SectionInnerQuery {
         return (r-t*e.d).squaredNorm();
     }
     static constexpr int wallFace=std::numeric_limits<int>::max();
-    static int nearest(const std::vector<Span>& spans,const Point& p,double* distance=nullptr){
+    static int nearest(const std::vector<Span>& spans,const Point& p,double* distance=nullptr,const PathBounds* bounds=nullptr){
         int id=0;double best=std::numeric_limits<double>::infinity();
-        for(const auto& s:spans){
+        auto check=[&](size_t i){
+            const auto& s=spans[i];
             const double d=distance2(s,p);
             if(d<best || (d==best && s.owner<id)){best=d;id=s.owner;}
-        }
+        };
+        if(bounds)bounds->scan(spans.size(),p,best,check);
+        else for(size_t i=0;i<spans.size();++i)check(i);
         if(distance)*distance=best;
         return id;
     }
@@ -140,16 +144,22 @@ public:
                 contour.push_back(span(p[i-1],p[i],innerBraceOwner(id,face)));
             }
         }
+        auto prepare=[](PathBounds& bounds,const std::vector<Span>& spans){
+            bounds.build(spans.size(),[&](size_t i){
+                const auto& s=spans[i];return std::pair<Point,Point>{s.a,s.a+s.d};
+            });
+        };
+        prepare(innerBounds,contour);prepare(outerBounds,outerContour);
     }
     int sectionOwner(const Point& uv,const SectionFaceQuery& outer)const{
         double innerDistance,outerDistance;
-        const int id=nearest(contour,uv,&innerDistance);
-        nearest(outerContour,uv,&outerDistance);
+        const int id=nearest(contour,uv,&innerDistance,&innerBounds);
+        nearest(outerContour,uv,&outerDistance,&outerBounds);
         if(outerDistance<innerDistance)return outer.label(uv);
         return id==wallFace?nearest(walls,uv):id;
     }
     int label(const Point& uv)const{
-        const int owner=nearest(contour,uv);
+        const int owner=nearest(contour,uv,nullptr,&innerBounds);
         return owner==wallFace?nearest(walls,uv):owner;
     }
 };

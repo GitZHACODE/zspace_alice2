@@ -492,7 +492,6 @@ public:
         view.ui->addButtonGroup({"Import USD"},{10,440},220,26,0,importAction);
         view.ui->addButtonGroup({"Harmonic","Topology"},{10,480},106,26,8,method);
         seamPreview=true;
-        if(const char* rays=std::getenv("ALICE_PREVIEW_RAYS"))previewRays=std::string(rays)=="1";
         if(const char* h=std::getenv("ALICE_SHOW_HEIGHT"))heightMode=std::string(h)=="1";
 
         view.ui->addToggle("Outside height domain (H)",{10,242,220,30},heightMode);
@@ -558,20 +557,21 @@ public:
         }return view.ui->onMousePress(b,s,x,y);}
     bool onMouseMove(int x,int y) override{if(editor.open){editor.move(x,y);return true;}return view.ui->onMouseMove(x,y);}
     bool onKeyPress(unsigned char key,int,int) override{
-        if(key=='u'||key=='U'){togglePen();return true;}
+        if(key=='u'||key=='U'){togglePen(key=='U');return true;}
         if(editor.open){editor.key(key);showWallEdges=editor.showEdges;return true;}
         if(method<0)return false;
+        if((key=='g'||key=='G') && method==0 && ready && seamPreview &&
+           drawings[method].braceCurves && input.Settings.PrintLayerCount==0){
+            fixedLevels=!fixedLevels;
+            run(true);
+            return true;
+        }
         if(key=='f'||key=='F'){showWallEdges=!showWallEdges;return true;}
         int count=displayModeCount(method);
         if((key=='['||key==']')&&bodyFieldChart&&mode>=count-3&&mode<count&&!moves.empty()){
             faceInspector.select(layer,moves.at(layer));faceInspector.step(key==']');return true;
         }
         if((key=='n'||key=='N')&&!moves.empty()){showAxes=!showAxes;heightMode=false;mode=count-3;return true;}
-        if((key=='r'||key=='R')&&method!=kSlicerTopology&&canToggleRays&&seamPreview&&ready){
-            previewRays=!previewRays;
-            lastMethod=-1; // rebuild, including candidate selection and lateral correction
-            return true;
-        }
         if(key=='h'||key=='H'){heightMode=!heightMode;return true;}
         if((key=='b'||key=='B')&&seamPreview&&!moves.empty()){
             for(size_t i=1;i<=moves.size();++i){
@@ -600,7 +600,7 @@ public:
         return false;
     }
     void draw(Renderer& r,Camera&) override{
-        if(editor.open){editor.draw(r,method,previewRays);return;}
+        if(editor.open){editor.draw(r,method);return;}
         glMatrixMode(GL_MODELVIEW);glPushMatrix();
         if(inputLocation)glMultMatrixd(displayFrame.matrix().data());
         renderView(r);if(showWallEdges&&guidanceView())drawWallEdges();if(ready)drawSlotAnchor(view,scene(),r);
@@ -628,7 +628,7 @@ public:
             r.drawString(moves[layer].localReview,10,158);
         if(seamPreview && method>=0)r.drawString("Preview only | N: TCP axes | P: wall pair | B: brace partial | u: body divisions | T: highest wall pair",10,184);
         if(heightMode&&!moves.empty()){
-            auto number=[](double v){std::ostringstream out;out<<v;return out.str();};r.drawString("Blue <"+number(input.Settings.LayerSpacing)+" mm: "+std::to_string(lowCount)+" | Orange >"+number(2.*input.Settings.LayerSpacing)+" mm: "+std::to_string(highCount)+(method==kSlicerTopology?"":canToggleRays&&!previewRays?" | Support unchecked":" | Magenta no ray hit: "+std::to_string(unmeasuredCount))+" | Total: "+std::to_string(targetCount),10,209);
+            auto number=[](double v){std::ostringstream out;out<<v;return out.str();};r.drawString("Blue <"+number(input.Settings.LayerSpacing)+" mm: "+std::to_string(lowCount)+" | Orange >"+number(2.*input.Settings.LayerSpacing)+" mm: "+std::to_string(highCount)+(method==kSlicerTopology?"":" | Support unchecked")+" | Total: "+std::to_string(targetCount),10,209);
         }
         if (wallView && !heightMode && drawn){
             r.drawString("Exact spline preview | Height and support are diagnostic | H for out-of-range points",10,114);
@@ -640,7 +640,7 @@ public:
             else if (mode == count + 2)
                 r.drawString("Thin: height contours | Thick: constrained return plan | Gaps: no feasible pair",10,114);
             else if(mode==count+4){
-                r.drawString("After | Cyan: partial | Navy: actual returns | Orange: high | Blue: low"+std::string(method==kSlicerTopology?"":canToggleRays&&!previewRays?" | Support unchecked":" | Magenta: unsupported"),10,114);
+                r.drawString("After | Cyan: partial | Navy: actual returns | Orange: high | Blue: low"+std::string(method==kSlicerTopology?"":" | Support unchecked"),10,114);
                 r.drawString("Below "+std::to_string(lowCount)+" | Above "+std::to_string(highCount)+" | Total "+std::to_string(targetCount),10,136);
             }else
                 r.drawString("Dots: accepted return locations | Breaks: no accepted return | Grey: outer partial paths",10,114);

@@ -226,7 +226,12 @@ inline Move depositTerminal(Move& patch,const Bay& choice,const BaySamples& samp
                 patch.lowerReference.push_back(p);patch.upperReference.push_back(sample.p);
                 target.p=blend(p,sample.p,target.sectionFraction);
                 target.axis=blend(axis,sample.axis,target.sectionFraction).normalized();
-                upper.targets.back().height=(sample.p-p).dot(target.axis);
+                const bool wallPair=sample.role=="inner" || sample.role=="outer" || sample.role=="wall_return";
+                const double paired=(sample.p-p).dot(target.axis);
+                // Keep the local section gap selected by neighborBay when
+                // stagger moves the paired endpoints along the wall.
+                const bool local=wallPair && (std::abs((sample.p-p).dot(sample.axis)-gap)>1.e-7 || paired<=0.);
+                upper.targets.back().height=local?gap:paired;
                 target.height=upper.targets.back().height*target.sectionFraction;
             }else target.p-=sample.axis*(gap-altitude);
             if(transfer){
@@ -271,7 +276,13 @@ inline void routePrescribed(Job& job,std::vector<Move>& moves,const std::vector<
         move.layer=int(deposited.size());
         deposited.push_back(std::move(move));result.push_back(std::move(path));
     };
-    for(size_t row=0;row<moves.size();++row){
+    // A single prescribed return only reads its two bounding charts.
+    // Multiple returns may inspect the previous deposited bead via rays.
+    const bool independent=!checkRays && std::none_of(tracks.begin(),tracks.end(),[](const Course& c){
+        return std::any_of(c.begin(),c.end(),[](const Stroke& s){return s.drawnLevel==2;});
+    });
+    std::vector<Move> passes(independent?moves.size():0);
+    auto process=[&](size_t row){
         try{
             auto makeBay=[&](int level,const Course& chart,const Course& path){
                 auto stroke=std::find_if(chart.begin(),chart.end(),[&](const Stroke& s){return s.drawnLevel==level;});
@@ -295,11 +306,16 @@ inline void routePrescribed(Job& job,std::vector<Move>& moves,const std::vector<
                 auto extent=depositTerminal(pass,far,farSamples,moves[row],input,{},1,1,input.Settings.LayerSpacing,
                     nullptr,0.,[](const Target& t){return .5*t.height;});
                 for(auto& t:extent.targets)t.sectionFraction=.5;
-                for(auto& t:moves[row].targets)t.height*=1.-priorCourseFraction(extent,t.p);
+                PathBounds index;
+                if(!extent.targets.empty())index.build(extent.targets.size()-1,[&](size_t i){
+                    return std::pair{extent.targets[i].p,extent.targets[i+1].p};
+                });
+                for(auto& t:moves[row].targets)t.height*=1.-priorCourseFraction(extent,t.p,&index);
+                if(independent){passes[row]=std::move(pass);return;}
                 auto path=seamCourses::sampledCourse(pass);
                 append(std::move(pass),std::move(path));
                 append(std::move(moves[row]),std::move(job[row+1]));
-                continue;
+                return;
             }
             const auto near=makeBay(2,tracks[row],fullPaths[row]);
             const auto nearSamples=samples(near,2);
@@ -314,7 +330,15 @@ inline void routePrescribed(Job& job,std::vector<Move>& moves,const std::vector<
         }catch(const std::exception& e){
             throw std::runtime_error("Drawn return on body interval "+std::to_string(row+1)+": "+e.what());
         }
-    }
+    };
+    if(independent){
+        independentRows(moves.size(),process);
+        for(size_t row=0;row<moves.size();++row){
+            auto path=seamCourses::sampledCourse(passes[row]);
+            append(std::move(passes[row]),std::move(path));
+            append(std::move(moves[row]),std::move(job[row+1]));
+        }
+    }else for(size_t row=0;row<moves.size();++row)process(row);
     moves.swap(deposited);job.swap(result);
     std::cout<<"Prescribed active returns on all "<<tracks.size()<<" body intervals"<<std::endl;
 }

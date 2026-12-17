@@ -1,5 +1,6 @@
 using Line = std::vector<Point>;
 using Rings = std::vector<Line>;
+#include "PathBounds.h"
 Line readLine(const nlohmann::json& array) {
     Line result;
     for(const auto& xyz:array) result.push_back(point(xyz));
@@ -246,7 +247,7 @@ void spaceMainCourses(Job& job,double spacing) {
     job.swap(result);
 }
 #include "ContinuousCourse.h"
-struct Target {Point p,axis;double height,width;std::string role;bool supportsTop=false;int outgoingFaceTag=0;bool faceTagFeature=false;double sectionFraction=1.;int outgoingInnerOwner=0;bool innerFeature=false;int wallSide=-1,wallTag=-1;};
+struct Target {Point p,axis;double height,width;std::string role;bool supportsTop=false;int outgoingFaceTag=0;bool faceTagFeature=false;double sectionFraction=1.;int outgoingInnerOwner=0;bool innerFeature=false;int wallSide=-1,wallTag=-1;bool pairedHeight=false;};
 // The tag applies from this position through to the next run start. A run
 // may start between print targets on the original, unsplit machine edge.
 struct FaceTagRun {size_t edge;double fraction;int tag;};
@@ -254,9 +255,10 @@ struct UpperFieldBrace {int id; Line axis; double trim;};
 struct Move {std::vector<Target> targets;std::string role;int layer;std::string trimReview,localReview;std::vector<size_t> unsupported;bool axialProfile=false;int seamArm=-1;bool matchedHeight=false;int terminalBrace=0;std::array<int,4> terminalRanges{-1,-1,-1,-1};double supportAlignment=0.;int braceReachLevel=0;std::vector<FaceTagRun> faceRuns;std::vector<UpperFieldBrace> upperFieldBraces;Line upperFieldRim;Line lowerReference,upperReference;};
 // Fraction of the previous prescribed course at this station of the full
 // receiver. The two traces share receiver coordinates prior to interpolation.
-inline double priorCourseFraction(const Move& trace,const Point& point){
+inline double priorCourseFraction(const Move& trace,const Point& point,const PathBounds* index=nullptr){
     double best=std::numeric_limits<double>::infinity(),fraction=0.;
-    for(size_t j=1;j<trace.targets.size();++j){
+    auto check=[&](size_t i){
+        const size_t j=i+1;
         const auto& a=trace.targets[j-1];const auto& b=trace.targets[j];
         Point d=b.p-a.p,v=point-a.p;
         const double u=std::clamp(v.dot(d)/std::max(1.e-18,d.squaredNorm()),0.,1.);
@@ -264,7 +266,9 @@ inline double priorCourseFraction(const Move& trace,const Point& point){
         if(error<best && error<=.25*b.width*b.width){
             fraction=std::lerp(a.sectionFraction,b.sectionFraction,u);best=error;
         }
-    }
+    };
+    if(index && !trace.targets.empty())index->scan(trace.targets.size()-1,point,best,check);
+    else for(size_t j=1;j<trace.targets.size();++j)check(j-1);
     return fraction;
 }
 // Carry the sample's offset from its untrimmed guide to the homologous

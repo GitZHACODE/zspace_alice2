@@ -63,6 +63,8 @@ inline Section bodyFieldSection(const Section& a,const Section& b,double f){
     if(a.xyz.size()!=b.xyz.size()||a.faces!=b.faces||a.rim.size()!=b.rim.size())
         throw std::runtime_error("Incompatible adjacent Topology charts for FaceTags");
     Section s=b;
+    s.wallUV.reset();
+    s.index.reset(); // Interpolation changes both sets of bounding boxes.
     s.nativeFraction=(1.-f)*a.nativeFraction+f*b.nativeFraction;
     for(size_t i=0;i<s.xyz.size();++i){
         s.xyz[i]=blend(a.xyz[i],b.xyz[i],f);
@@ -97,6 +99,16 @@ struct BodyFaceFields {
     struct Field {
         Section section;SectionFaceQuery query;zIntArray wallTags;
         std::shared_ptr<SectionInnerQuery> inner;
+        Section::UVTable projected;
+        Point project(const Point& p)const{
+            const auto key=Section::key(p);
+            if(section.wallUV){
+                auto it=section.wallUV->find(key);
+                if(it!=section.wallUV->end())return it->second;
+            }
+            auto it=projected.find(key);
+            return it!=projected.end()?it->second:braceChartPoint(section,p);
+        }
     };
     size_t currentMove=std::numeric_limits<size_t>::max();
     std::map<double,std::shared_ptr<Field>> fields;
@@ -136,7 +148,13 @@ struct BodyFaceFields {
         };
         add(authoredRibs);add(drawnRibs);
         auto traces=routed.at(move);
-        for(auto& t:traces)for(auto& p:t.points)p=braceChartPoint(field.section,p);
+        // The trace and its feature probes share the same 2D endpoints.
+        // Moved mouths, new braces and transitions are projected once.
+        for(auto& t:traces)for(auto& p:t.points){
+            const auto key=Section::key(p);
+            p=field.project(p);
+            if(!field.section.wallUV || !field.section.wallUV->contains(key))field.projected.emplace(key,p);
+        }
         field.inner=std::make_shared<SectionInnerQuery>(inset(field.section.rim,innerInset),field.wallTags,axes,traces);
         return field.inner;
     }
@@ -171,7 +189,7 @@ struct BodyFaceFields {
         auto current=field(move,f);
         auto inner=innerField(move,f,*current);
         return {current->section.rim,[current](const Point& uv){return current->query.label(uv);},
-                [current](const Point& p){return braceChartPoint(current->section,p);},
+                [current](const Point& p){return current->project(p);},
                 [inner](const Point& uv){return inner->label(uv);},[inner,current](const Point& uv){return inner->sectionOwner(uv,current->query);}};
     }
 };
@@ -196,9 +214,22 @@ inline BodyFaceLabel bodyFaceLabel(Solver& op,const std::vector<size_t>& selecte
         // contour at the nearest candidate level rather than blending vertex IDs.
         auto& meshes=op.getIsoMeshes();auto& charts=op.getIsoMeshes2D();
         fields->selectedContours=selected;
-        for(size_t i=0;i<meshes.size();++i){
-            auto& section=fields->harmonicContours.emplace_back(meshes[i],charts[i],columns);
+        fields->harmonicContours.reserve(meshes.size());
+        // Only intermediate charts need a new index. Each mesh belongs to
+        // one worker, and publication still follows the solver's iso order.
+        std::vector<std::optional<Section>> extra(meshes.size());
+        std::vector<size_t> missing;
+        for(size_t i=0;i<meshes.size();++i)
+            if(!std::binary_search(selected.begin(),selected.end(),i))missing.push_back(i);
+        independentRows(missing.size(),[&](size_t j){
+            size_t i=missing[j];
+            auto& section=extra[i].emplace(meshes[i],charts[i],columns);
             section.nativeFraction=double(i)/(meshes.size()-1);
+        });
+        size_t full=0;
+        for(size_t i=0;i<meshes.size();++i){
+            if(extra[i])fields->harmonicContours.push_back(std::move(*extra[i]));
+            else fields->harmonicContours.push_back(sections.at(full++));
         }
         for(const auto& sec:sections){
             zIntArray tags,widths;

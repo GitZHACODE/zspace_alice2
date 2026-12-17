@@ -34,15 +34,15 @@ Course joinLower(const Course& parts,double seam,double offset,double slot,doubl
         // The transverse tips of the computed receiving brace meet within one bead width.
         const double opening=parts[i].closeJunctionSlot?.5*w:parts[i].receiving && parts[i].role=="chart_brace"?std::min(slot,.5*w):slot;
         Point attach=wall.sample(mid);
-        const bool fixedSlot=parts[i].role=="chart_brace" && (parts[i].receiving || parts[i].drawnLevel);
-        const double slotShift=fixedSlot?0.:braceShift*(2*w-overlap);
+        // Shift the two lips together, including hand-drawn receiving arms.
+        const double slotShift=zSpace::course::stagger(braceShift*(2*w-overlap),brace.total()-opening-2*w);
         double from=brace.nearest(attach),to=(brace.total()-opening)*.5+(side?-1:1)*slotShift;
         // Measure the slot once from the authored start. The marked
         // location is 30% back from the high junction, on the shorter arm.
         // Mirror the station for the returning walk, preserving stagger.
         if(parts[i].role=="chart_brace" && axis.size()>2){
             const double length=brace.total();
-            double centre=.70*length+(parts[i].drawnLevel && !parts[i].receiving?0.:braceShift*(2*w-overlap));
+            double centre=.70*length+slotShift;
             // Keep a short remnant of a bend from becoming an extra TCP.
             // Snap the slot around the bend only when a lip would crowd it.
             double best=std::min(w,.04*length);

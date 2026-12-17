@@ -87,7 +87,7 @@ void finishBraced(const nlohmann::json& geometry,const Rings& columns,const std:
         }
         for(size_t row=0;row<originals.size();++row){
             const RouteMeasure rim(view->chartRims.at(row));
-            const auto& source=routed.at(row?row:1);
+            const auto& source=(routed.empty()?job:routed).at(row?row:1);
             size_t arm=0;
             for(const auto& s:source)if(s.role=="brace"){
                 double u=braceStation(source,arm++,rim);

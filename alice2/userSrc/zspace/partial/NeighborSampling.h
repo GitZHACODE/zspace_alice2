@@ -116,7 +116,15 @@ inline BaySamples neighborBay(const Course& lower,const Section& prev,const Cour
                 Point below;prev.normal(hi,&below);
                 if(axis.dot(hi-below)<0.)axis=-axis;
                 if(base.dot(axis)<0.)base=-base;
-                const double gap=(hi-lo).dot(axis);
+                // A staggered seam pairs stations by stroke fraction, not
+                // by material height. A long tangential walk can even reverse
+                // the projected chord on a curved wall. Keep the pairing for
+                // interpolation, but use the local previous section for depth.
+                const bool shifted=(wall || s.role=="wall_return") &&
+                    (lo-below).squaredNorm()>pitch*pitch;
+                // A reversed correspondence is also invalid within one sample pitch.
+                const double projected=(hi-lo).dot(axis);
+                const double gap=(shifted || projected<=0.)?(hi-below).dot(axis):projected;
                 if(gap<=0.)throw std::runtime_error("Nonpositive corresponding section height");
                 upperSamples.push_back({hi,axis,gap,s.width,role});
                 upperSamples.back().wallSide=b[k].side;

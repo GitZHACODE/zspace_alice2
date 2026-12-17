@@ -2,25 +2,33 @@
 // Include inside surfaceWall, after Section. The solver's chart and its
 // spatial facets share vertex IDs. Project a transported bend onto the
 // section before offsetting the two brace legs in that chart.
-inline Point braceChartPoint(const Section& sec,const Point& p){
-    Point q;sec.normal(p,&q);
+inline Point projectedChartPoint(const Section& sec,const Point& q){
     double best=1.e100;Point uv=Point::Zero();
-    for(size_t i=0;i<sec.faces.size();++i){
+    size_t hit=sec.faces.size();
+    sec.candidates([&](const Section::Index::Node& n){
+        const double pad=.001001+1.e-6*(n.world.hi-n.world.lo).sum();
+        return !(q.array()<n.world.lo.array()-pad).any() && !(q.array()>n.world.hi.array()+pad).any();
+    },[&](size_t i){
         // A successful chart hit has plane residual <= 0.001 mm. The
         // facet bounds already include the barycentric edge tolerance.
         const auto& box=sec.facetBounds[i];
         const double pad=.001001+1.e-6*(box.hi-box.lo).sum();
-        if((q.array()<box.lo.array()-pad).any() || (q.array()>box.hi.array()+pad).any())continue;
+        if((q.array()<box.lo.array()-pad).any() || (q.array()>box.hi.array()+pad).any())return;
         auto [a,b,c]=sec.faces[i];
         Point u=sec.xyz[b]-sec.xyz[a],v=sec.xyz[c]-sec.xyz[a],r=q-sec.xyz[a],n=u.cross(v);
-        double sq=n.squaredNorm();if(sq<1.e-18)continue;
+        double sq=n.squaredNorm();if(sq<1.e-18)return;
         double x=r.cross(v).dot(n)/sq,y=u.cross(r).dot(n)/sq;
-        if(x< -1.e-6||y< -1.e-6||x+y>1.000001)continue;
+        if(x< -1.e-6||y< -1.e-6||x+y>1.000001)return;
         double dist=(r-x*u-y*v).squaredNorm();
-        if(dist<best){best=dist;uv=sec.uv[a]+x*(sec.uv[b]-sec.uv[a])+y*(sec.uv[c]-sec.uv[a]);}
-    }
+        if(dist<best||(dist==best&&i<hit)){hit=i;best=dist;uv=sec.uv[a]+x*(sec.uv[b]-sec.uv[a])+y*(sec.uv[c]-sec.uv[a]);}
+    });
     if(best>1.e-6)throw std::runtime_error("Cannot locate brace bend on slice chart");
     return uv;
+}
+
+inline Point braceChartPoint(const Section& sec,const Point& p){
+    Point q;sec.normal(p,&q);
+    return projectedChartPoint(sec,q);
 }
 
 #include "CurveBraceAxes.h"
@@ -116,31 +124,43 @@ inline void routeBracedFull(const nlohmann::json& geometry,const Rings& columns,
             }
             if(capAxes && k==originals.size()){
                 capAxes->clear();
-                for(const auto& brace:tracks)if(brace.drawnLevel>0)
-                    capAxes->push_back(sec.mapped(brace.points));
+                for(const auto& brace:tracks)if(brace.drawnLevel>0){
+                    // The far support continues as the extension perimeter.
+                    // Its untrimmed chart chord can lie outside a folded cap.
+                    // Keep the guide index without lifting a discarded chord.
+                    if(curves->supportReturn && brace.drawnLevel==1)capAxes->emplace_back();
+                    else capAxes->push_back(sec.mapped(brace.points));
+                }
             }
         }
         return tracks;
     };
     auto routeChart=[&](const Course& tracks,size_t k){
-        return joinLower(tracks,ps.SeamSize,0,s.BracingSlot*rib,(k%2?1.:-1.)*s.SlotOffset,s.OverlapWidth);
+        return joinLower(tracks,s.BracingSlot*w,0,s.BracingSlot*rib,(k%2?1.:-1.)*s.SlotOffset,s.OverlapWidth);
     };
     if(bedTracks && bedPath){
         *bedTracks=makeTracks(sections.front(),0);
         *bedPath=routeChart(*bedTracks,0);
     }
-    size_t k=0,turns=0,samples=0,low=0,high=0;
-    double smallest=1.e100,largest=0;
-    for(size_t index=0;index<moves.size();++index){
-        auto& m=moves[index];if(m.role!="lower")continue;
-        const auto& baseline=originals.at(k);
-        const auto& prev=sections.at(k);const auto& sec=sections.at(++k);
+    std::vector<size_t> rows;
+    for(size_t i=0;i<moves.size();++i)if(moves[i].role=="lower")rows.push_back(i);
+    if(rows.size()!=originals.size())throw std::runtime_error("Missing full brace layer");
+    struct Stats {size_t turns=0,samples=0,low=0,high=0;double smallest=1.e100,largest=0;};
+    std::vector<Stats> stats(rows.size());
+    if(chartTracks)chartTracks->resize(rows.size());
+    if(chartPaths)chartPaths->resize(rows.size());
+    independentRows(rows.size(),[&](size_t row){
+        auto& [turns,samples,low,high,smallest,largest]=stats[row];
+        const size_t index=rows[row],k=row+1;
+        auto& m=moves[index];
+        const auto& baseline=originals.at(row);
+        const auto& prev=sections.at(row);const auto& sec=sections.at(k);
         auto tracks=makeTracks(sec,k);
         Course path;
         try{
             path=routeChart(tracks,k);
-            if(chartTracks)chartTracks->push_back(tracks);
-            if(chartPaths)chartPaths->push_back(path);
+            if(chartTracks)(*chartTracks)[row]=tracks;
+            if(chartPaths)(*chartPaths)[row]=path;
             for(auto& line:path){
                 if(line.role!="brace"){line.points=sec.mapped(line.points);continue;}
                 // Keep every designed corner and both ends of the slot. Only
@@ -214,9 +234,15 @@ inline void routeBracedFull(const nlohmann::json& geometry,const Rings& columns,
         }
         out.insert(out.end(),m.targets.begin()+count,m.targets.end());
         m.targets.swap(out);m.unsupported.clear();job[index+1]=std::move(path);
+    });
+    size_t turns=0,samples=0,low=0,high=0;
+    double smallest=1.e100,largest=0;
+    for(const auto& row:stats){
+        turns+=row.turns;samples+=row.samples;low+=row.low;high+=row.high;
+        smallest=std::min(smallest,row.smallest);largest=std::max(largest,row.largest);
     }
     const size_t guideCount=curves?(curves->levelCount()+(curves->supportReturn?0:1)+!junction.empty()):lower.size();
-    if(k!=originals.size()||turns!=2*guideCount*k||!samples)
+    if(turns!=2*guideCount*rows.size()||!samples)
         throw std::runtime_error("Incomplete full-course brace routing");
     std::cout<<"Full brace turns "<<turns<<" samples "<<samples<<" projected "<<smallest<<" .. "<<largest
              <<" low "<<low<<" high "<<high<<std::endl;
