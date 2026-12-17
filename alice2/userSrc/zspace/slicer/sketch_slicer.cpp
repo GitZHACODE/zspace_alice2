@@ -540,6 +540,10 @@ private:
             << " | Compute: " << computeSeconds << " s"
             << " | Data transfer: 0.000 s"
             << " | Total: " << computeSeconds << " s";
+    if (graph.numVertices()>0 && !path.heights.empty()) {
+      auto range=std::minmax_element(path.heights.begin(),path.heights.end());
+      summary << " | Print height (mm): " << *range.first << " .. " << *range.second;
+    }
     std::cout << summary.str() << std::endl;
   }
 
@@ -584,6 +588,17 @@ private:
     rebuildTetWireGraph(state, scene());
     if (stopped(timedCompute([&] { return state.slicer->computeHarmonicField(); }), "computeHarmonicField"))
       return; // step 3: harmonic (w) values
+    if (settings.FlowWeight>0.) {
+      const auto& report=state.slicer->getStreamlineReport();
+      std::ostringstream info;
+      info << "Streamlines, area covered " << 100.*report.coveredAreaFraction << "%, "
+           << report.failed << " failed walks. ";
+      if(report.noInteriorSamples)info << "Using the original field.";
+      else info << "P02/P98 lengths (mm) " << report.shortLength << " / " << report.longLength;
+      if(settings.PrintLayerCount>0)info << ", requested intervals " << settings.PrintLayerCount;
+      else if(state.slicer->flowIntervals())info << ", automatic intervals " << state.slicer->flowIntervals();
+      logOk("HarmonicSlicer",info.str());
+    }
     if (stopped(timedCompute([&] { return state.slicer->computeVolumetricParameterization(); }),
                 "computeVolumetricParameterization"))
       return; // step 4: tracing (u,v) values
@@ -621,7 +636,8 @@ private:
     {
       zSpace::zPoint minBB, maxBB;
       zSpace::zFnMesh(state.inputMesh).getBounds(minBB, maxBB);
-      const double layers = (maxBB.z - minBB.z) / settings.LayerSpacing;
+      const double layers = settings.PrintLayerCount>0 ? settings.PrintLayerCount :
+          (maxBB.z - minBB.z) / settings.LayerSpacing;
       const double cells = ((maxBB.x - minBB.x) * settings.FieldScaleUp /
                             settings.FieldCellSize) *
                            ((maxBB.y - minBB.y) * settings.FieldScaleUp /
