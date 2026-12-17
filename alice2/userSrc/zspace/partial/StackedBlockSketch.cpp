@@ -13,6 +13,7 @@
 #include <zspace/zToolsets/fabrication/slicing/assembly/AssemblyUSD.h>
 #include <mutex>
 #include <zspace/zToolsets/fabrication/slicing/utils/PreparedField.h>
+#include <zspace/zToolsets/fabrication/slicing/assembly/CompositeField.h>
 #include <zspace/zToolsets/fabrication/slicing/utils/IO.h>
 #include <nlohmann/json.hpp>
 #include <filesystem>

@@ -88,5 +88,5 @@ void drawAssembly(Renderer& r){
     glLineWidth(1);glColor3f(.16f,.17f,.18f);draw();
     glPopAttrib();glPopClientAttrib();
     r.setColor(Color(.08f,.09f,.12f,1));
-    r.drawString(std::string(method?"Topology":"Harmonic")+"    "+(assemblyBlock<0?"All":std::to_string(assemblyBlock))+"    T/H switch    [ ] block    A all    L layers    D SDF    W width    F UV    R compute    "+assemblyMessage,10,28);
+    r.drawString(std::string(method?"Topology":"Harmonic")+"    "+(assemblyBlock<0?"All":std::to_string(assemblyBlock))+"    T/H switch    [ ] block    A all    k / Shift+K cycle    O input    L course    F SDF    Y width    R compute    "+assemblyMessage,10,28);
 }

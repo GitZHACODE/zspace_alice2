@@ -52,7 +52,7 @@ void writeLayers(const std::filesystem::path& dest,api::Job& job,api::Part& body
     auto scalar=[&](float x){out.write(reinterpret_cast<char*>(&x),sizeof(x));};
     auto point=[&](const Point& x){scalar(float(x.x()));scalar(float(x.y()));scalar(float(x.z()));};
     auto line=[&](auto& v){number(int(v.size()));for(auto& x:v)point(x);};
-    number(0x41534c31);number(int(courses.size()));
+    number(0x41534c32);number(int(courses.size()));
     scalar(float(job.settings.cell));scalar(float(job.settings.width));
     for(auto& c:courses){
         auto& part=c.extension?job.get({body.key.first,1}):body;
@@ -64,6 +64,9 @@ void writeLayers(const std::filesystem::path& dest,api::Job& job,api::Part& body
             scalar(float(q.height));number(q.role);
         }
         line(sec.uvRim);line(sec.uvWalls[0]);line(sec.uvWalls[1]);
+        for(int id:sec.widthIds)number(id);
+        scalar(float(c.field.brace));scalar(float(c.field.trim));
+        line(c.field.slot);line(c.field.rib);
     }
     out.close();
 }
@@ -127,7 +130,9 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     if(!ready){
     job=api::Job{};
     auto& s=data.at("settings");
-    job.settings={s.at("pitch"),s.at("width"),s.at("cell"),s.at("sample"),s.at("inner"),s.at("amplitude"),s.at("offset")};
+    job.settings={s.at("pitch"),s.at("width"),s.at("cell"),s.at("sample"),s.at("inner"),s.value("amplitude",api::Settings{}.amplitude),s.at("offset")};
+    job.settings.braceWidth=s.value("braceWidth",job.settings.width);
+    if(!(job.settings.braceWidth>0))throw std::invalid_argument("Invalid bracing width");
     job.settings.stagger=s.value("stagger",5.);
     if(!(job.settings.stagger>=0))throw std::invalid_argument("Negative bracing stagger");
     for(auto& part:data.at("parts"))job.parts.push_back(api::readPart(part,method=="Harmonic"));
@@ -173,7 +178,7 @@ int run(std::filesystem::path root,std::filesystem::path dest,std::string method
     for(auto& p:job.parts)if(!p.key.second&&(only<0||only==p.key.first)){
         auto mark=Clock::now();int i=p.key.first;
         api::Report report;
-        auto courses=api::buildBlock(job,i,report,registerNative);
+        auto courses=api::buildBlock(job,i,report,registerNative,api::routeField);
         contacts.record(p,courses);
         if(p.brace)contacts.record(job.get({i,1}),courses);
         double paths=elapsed(mark);
